@@ -77,6 +77,7 @@ Configuration is environment-based (double underscore for nesting).
 | `Jwt__AccessTokenMinutes` | Access token lifetime | `15` |
 | `Jwt__RefreshTokenDays` | Refresh token lifetime | `14` |
 | `RateLimiting__Auth__PermitLimit` | Auth requests per window per IP | `10` |
+| `RateLimiting__Uploads__PermitLimit` | Uploads per window per user | `20` |
 | `Cors__AllowedOrigins__0` | Frontend origin when not using the proxy | _(empty)_ |
 | `Storage__Root` | Uploaded documents directory | `storage` |
 | `Storage__MaxFileSizeBytes` | Upload size cap | `10485760` |
@@ -87,8 +88,13 @@ Notes:
 - The API refuses to start when `Jwt:SigningKey` is missing or shorter than 32 characters,
   and refuses the development key in Production.
 - All endpoints require authentication by default (fallback policy). Anonymous endpoints
-  are explicitly marked: login, refresh, logout, password-reset request/confirm, health,
-  and the OpenAPI document in Development.
+  are explicitly marked: login, refresh, logout, password-reset request/confirm, the CSRF
+  token bootstrap, health, and the OpenAPI document in Development.
+- Refresh and logout read the refresh cookie, so they require an antiforgery token:
+  `GET /api/auth/csrf` returns it and the client echoes it in the `X-CSRF-TOKEN` header.
+  The frontend client does this automatically.
+- Every persisted change is written to `audit.audit_logs` (append-only, enforced by a
+  database trigger) with actor, IP, correlation id, and a redacted field-level diff.
 
 ## Project layout
 

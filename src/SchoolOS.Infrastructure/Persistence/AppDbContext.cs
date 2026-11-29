@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SchoolOS.Application.Common;
+using SchoolOS.Domain.Audit;
 using SchoolOS.Domain.Staff;
 using SchoolOS.Domain.Structure;
 using SchoolOS.Domain.Students;
@@ -15,8 +16,9 @@ namespace SchoolOS.Infrastructure.Persistence;
 /// module by module during Phase 2+. Identity tables live in the "identity" schema
 /// with snake_case names (custom-mapped; no AspNet* names).
 /// </summary>
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
-    : IdentityDbContext<AppUser, AppRole, Guid>(options), IAppDbContext
+public sealed class AppDbContext(
+    DbContextOptions<AppDbContext> options,
+    IAuditContext? auditContext = null) : IdentityDbContext<AppUser, AppRole, Guid>(options), IAppDbContext
 {
     public DbSet<Permission> Permissions => Set<Permission>();
 
@@ -55,6 +57,24 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
 
     public DbSet<TeacherAssignment> TeacherAssignments => Set<TeacherAssignment>();
+
+    public DbSet<AuditLogEntry> AuditLogs => Set<AuditLogEntry>();
+
+    /// <summary>
+    /// Writes one append-only audit entry per tracked change, in the same transaction as the
+    /// change itself (docs/security-plan.md §9). Callers cannot opt out, so a new use case
+    /// cannot silently skip auditing.
+    /// </summary>
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        var entries = AuditWriter.Collect(this, auditContext ?? new NullAuditContext(), DateTimeOffset.UtcNow);
+        if (entries.Count > 0)
+        {
+            AuditLogs.AddRange(entries);
+        }
+
+        return await base.SaveChangesAsync(cancellationToken);
+    }
 
     public async Task<int> NextStudentNumberAsync(int year, CancellationToken cancellationToken = default)
     {

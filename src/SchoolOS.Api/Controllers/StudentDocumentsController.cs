@@ -2,6 +2,7 @@ using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SchoolOS.Api.ErrorHandling;
 using SchoolOS.Application.Students;
 
@@ -21,6 +22,7 @@ public sealed class StudentDocumentsController(IMediator mediator) : ControllerB
 
     [HttpPost]
     [Authorize(Policy = "perm:students.manage")]
+    [EnableRateLimiting("uploads")]
     public async Task<IActionResult> Upload(
         Guid studentId,
         IFormFile file,

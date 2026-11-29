@@ -19,6 +19,20 @@ builder.Services.AddSerilog(configuration => configuration
     .WriteTo.Console());
 
 builder.Services.AddControllers();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<SchoolOS.Application.Common.IAuditContext, SchoolOS.Api.ErrorHandling.HttpAuditContext>();
+
+// Antiforgery protects the only cookie-authenticated endpoints (refresh, logout). The token
+// is issued by GET /api/auth/csrf and echoed in the X-CSRF-TOKEN header
+// (docs/security-plan.md §2).
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+    options.Cookie.Name = "schoolos_csrf";
+    options.Cookie.HttpOnly = false; // the frontend must read it to echo it back
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
 
 // Multipart upload limits: maximum document size plus a 1 MB cushion (Storage:MaxFileSizeBytes).
 var maxDocumentBytes = builder.Configuration.GetValue("Storage:MaxFileSizeBytes", 10L * 1024 * 1024);
@@ -33,6 +47,13 @@ builder.Services.AddHealthChecks();
 // Rate limiting: named policy "auth", partitioned per client IP, limits configurable.
 var authPermitLimit = builder.Configuration.GetValue("RateLimiting:Auth:PermitLimit", 10);
 var authWindowSeconds = builder.Configuration.GetValue("RateLimiting:Auth:WindowSeconds", 60);
+
+// Uploads are expensive (disk + sniffing) and user-triggered, so they get their own bucket
+// partitioned by the authenticated user rather than the shared IP
+// (docs/security-plan.md §5).
+var uploadPermitLimit = builder.Configuration.GetValue("RateLimiting:Uploads:PermitLimit", 20);
+var uploadWindowSeconds = builder.Configuration.GetValue("RateLimiting:Uploads:WindowSeconds", 60);
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -43,6 +64,18 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = authPermitLimit,
                 Window = TimeSpan.FromSeconds(authWindowSeconds),
+                QueueLimit = 0
+            }));
+
+    options.AddPolicy("uploads", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.User.Identity?.Name
+                ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = uploadPermitLimit,
+                Window = TimeSpan.FromSeconds(uploadWindowSeconds),
                 QueueLimit = 0
             }));
 });

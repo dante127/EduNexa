@@ -1,10 +1,12 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using SchoolOS.Api.Contracts;
+using SchoolOS.Api.ErrorHandling;
 using SchoolOS.Infrastructure.Identity;
 
 namespace SchoolOS.Api.Controllers;
@@ -25,6 +27,20 @@ public sealed class AuthController(
 {
     private const string RefreshCookieName = "schoolos_rt";
     private const string RefreshCookiePath = "/api/auth";
+
+    /// <summary>
+    /// Issues the antiforgery token that the frontend echoes on cookie-authenticated calls
+    /// (refresh, logout). Anonymous: the token itself is not a credential — it only proves the
+    /// caller can read a response from this origin.
+    /// </summary>
+    [HttpGet("csrf")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    public IActionResult Csrf([FromServices] IAntiforgery antiforgery)
+    {
+        var tokens = antiforgery.GetAndStoreTokens(HttpContext);
+        return Ok(new { token = tokens.RequestToken });
+    }
 
     [HttpPost("login")]
     [AllowAnonymous]
@@ -59,6 +75,7 @@ public sealed class AuthController(
 
     [HttpPost("refresh")]
     [AllowAnonymous]
+    [ValidateAntiforgeryToken]
     public async Task<IActionResult> Refresh(CancellationToken cancellationToken)
     {
         var rawToken = Request.Cookies[RefreshCookieName];
@@ -93,6 +110,7 @@ public sealed class AuthController(
 
     [HttpPost("logout")]
     [AllowAnonymous]
+    [ValidateAntiforgeryToken]
     public async Task<IActionResult> Logout(CancellationToken cancellationToken)
     {
         var rawToken = Request.Cookies[RefreshCookieName];

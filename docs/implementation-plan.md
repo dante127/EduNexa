@@ -175,6 +175,7 @@ See `requirements.md` §7 for the full register. Top execution risks: grading-mo
 | 2026-10-15 | M3 — Students & admissions admin UI (part B-2) | Done | `/[locale]/students` + `/[locale]/admissions` screens (full workflow), EN/AR; npm build green, shells + proxied API smoke verified |
 | 2026-10-15 | M4 — Staff core backend (part A) | Done | `staff` schema (2 tables), EMP-#### allocation via sequence, user linking, teacher assignments, staff.view/manage perms; 50/50 tests |
 | 2026-11-29 | Hardening pass (pre-M5) | Done | Next.js 16.4.6 (critical advisories cleared); fallback authorization policy; fail-fast JWT key validation; HTTPS/HSTS + CORS allowlist + security headers; upload magic-byte sniffing; enrollment capacity + date-bound rules; explicit transaction for admission enrollment and atomic student-number upsert; 5 architecture tests; README + CI audits; 60/60 tests |
+| 2026-11-29 | Security-gap closure (pre-M5) | Done | Append-only `audit.audit_logs` written inside `SaveChangesAsync` (actor/IP/correlation from the request, secret fields redacted, DB trigger blocks UPDATE/DELETE); `/api/auth/csrf` antiforgery bootstrap enforced on refresh+logout with frontend client wiring; CSP + security headers in `next.config.ts`; upload rate-limit policy; 65/65 tests |
 
 ### Sequencing note (M2 ↔ M4)
 
@@ -197,8 +198,9 @@ workflow (Pending to Verified/Rejected), and list/download/soft-delete endpoints
 Part B-2 completes M3 with the students and admissions admin UI: students list (search, status
 filter, paging), student detail (profile editing, guardian management with single-primary
 enforcement, enrollment lifecycle actions, document upload/verify/download), and the admissions
-workflow UI (create, review, approve/reject, enroll). Audit-log writes and the orphan-file sweep
-remain deferred to the cross-cutting pass in M9.
+workflow UI (create, review, approve/reject, enroll). Audit-log writes were moved forward out of
+M9 and landed in the pre-M5 hardening pass (automatic append-only trail on every persisted
+change); only the orphan-file sweep remains deferred to the M9 cross-cutting pass.
 
 ### Split note (M4 part A → part B)
 

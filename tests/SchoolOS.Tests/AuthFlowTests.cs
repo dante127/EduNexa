@@ -97,7 +97,11 @@ public sealed class AuthFlowTests(SchoolOsAppFactory factory) : IClassFixture<Sc
         var refreshToken = GetRefreshCookie(login);
         Assert.NotNull(refreshToken);
 
-        var logoutResponse = await client.SendAsync(WithRefreshCookie(HttpMethod.Post, "/api/auth/logout", refreshToken!));
+        var logoutResponse = await client.SendAsync(WithRefreshCookie(
+            HttpMethod.Post,
+            "/api/auth/logout",
+            refreshToken!,
+            await GetCsrfAsync(client)));
         Assert.Equal(HttpStatusCode.NoContent, logoutResponse.StatusCode);
 
         var refresh = await RefreshAsync(client, refreshToken!);
@@ -218,14 +222,63 @@ public sealed class AuthFlowTests(SchoolOsAppFactory factory) : IClassFixture<Sc
     private static Task<HttpResponseMessage> LoginAsync(HttpClient client, string emailOrUserName, string password) =>
         client.PostAsJsonAsync("/api/auth/login", new { emailOrUserName, password });
 
-    private static Task<HttpResponseMessage> RefreshAsync(HttpClient client, string refreshToken) =>
-        client.SendAsync(WithRefreshCookie(HttpMethod.Post, "/api/auth/refresh", refreshToken));
+    private static async Task<HttpResponseMessage> RefreshAsync(HttpClient client, string refreshToken)
+    {
+        var csrf = await GetCsrfAsync(client);
+        return await client.SendAsync(WithRefreshCookie(HttpMethod.Post, "/api/auth/refresh", refreshToken, csrf));
+    }
 
-    private static HttpRequestMessage WithRefreshCookie(HttpMethod method, string url, string refreshToken)
+    private static async Task<(string Cookie, string Token)> GetCsrfAsync(HttpClient client)
+    {
+        var response = await client.GetAsync("/api/auth/csrf");
+        response.EnsureSuccessStatusCode();
+
+        var payload = await response.Content.ReadFromJsonAsync<CsrfPayload>();
+        Assert.NotNull(payload);
+
+        var cookie = GetCookie(response, "schoolos_csrf");
+        Assert.NotNull(cookie);
+
+        return (cookie!, payload!.Token);
+    }
+
+    private static HttpRequestMessage WithRefreshCookie(
+        HttpMethod method,
+        string url,
+        string refreshToken,
+        (string Cookie, string Token)? csrf = null)
     {
         var request = new HttpRequestMessage(method, url);
-        request.Headers.Add("Cookie", $"{RefreshCookieName}={refreshToken}");
+        var cookies = $"{RefreshCookieName}={refreshToken}";
+        if (csrf is not null)
+        {
+            cookies += $"; {csrf.Value.Cookie}";
+            request.Headers.Add("X-CSRF-TOKEN", csrf.Value.Token);
+        }
+
+        request.Headers.Add("Cookie", cookies);
         return request;
+    }
+
+    private static string? GetCookie(HttpResponseMessage response, string name)
+    {
+        if (!response.Headers.TryGetValues("Set-Cookie", out var values))
+        {
+            return null;
+        }
+
+        foreach (var value in values)
+        {
+            if (!value.StartsWith(name + "=", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var end = value.IndexOf(';');
+            return end < 0 ? value : value[..end];
+        }
+
+        return null;
     }
 
     private static string? GetRefreshCookie(HttpResponseMessage response)
@@ -271,4 +324,6 @@ public sealed class AuthFlowTests(SchoolOsAppFactory factory) : IClassFixture<Sc
     private sealed record MePayload(string Id, string Email, string Name, string[] Roles, string[] Permissions);
 
     private sealed record LoginResponsePayload(string AccessToken, int ExpiresInSeconds);
+
+    private sealed record CsrfPayload(string Token);
 }

@@ -8,6 +8,7 @@ export interface MeResponse {
 
 let accessToken: string | null = null;
 let refreshInFlight: Promise<string | null> | null = null;
+let csrfToken: string | null = null;
 
 export function setAccessToken(token: string | null): void {
   accessToken = token;
@@ -17,13 +18,62 @@ export function getAccessToken(): string | null {
   return accessToken;
 }
 
+/**
+ * Fetches the antiforgery token required by the cookie-authenticated endpoints
+ * (refresh, logout). Cached for the session; refreshed on demand when the server
+ * rejects a stale token.
+ */
+async function getCsrfToken(forceRefresh = false): Promise<string | null> {
+  if (csrfToken && !forceRefresh) {
+    return csrfToken;
+  }
+
+  try {
+    const response = await fetch("/api/auth/csrf", {
+      method: "GET",
+      credentials: "include"
+    });
+    if (!response.ok) {
+      return null;
+    }
+
+    const data = (await response.json()) as { token: string };
+    csrfToken = data.token;
+    return csrfToken;
+  } catch {
+    return null;
+  }
+}
+
+async function postWithCsrf(url: string, retry = true): Promise<Response> {
+  const token = await getCsrfToken();
+  const headers = new Headers();
+  if (token) {
+    headers.set("X-CSRF-TOKEN", token);
+  }
+
+  const response = await fetch(url, {
+    method: "POST",
+    credentials: "include",
+    headers
+  });
+
+  if (response.status === 400 && retry) {
+    // The cached token may predate a cookie rotation; fetch a fresh one once.
+    csrfToken = null;
+    const fresh = await getCsrfToken(true);
+    if (fresh) {
+      return postWithCsrf(url, false);
+    }
+  }
+
+  return response;
+}
+
 async function refreshAccessToken(): Promise<string | null> {
   refreshInFlight ??= (async () => {
     try {
-      const response = await fetch("/api/auth/refresh", {
-        method: "POST",
-        credentials: "include"
-      });
+      const response = await postWithCsrf("/api/auth/refresh");
       if (!response.ok) {
         accessToken = null;
         return null;
@@ -170,8 +220,9 @@ export async function login(emailOrUserName: string, password: string): Promise<
 
 export async function logout(): Promise<void> {
   try {
-    await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+    await postWithCsrf("/api/auth/logout");
   } finally {
     accessToken = null;
+    csrfToken = null;
   }
 }

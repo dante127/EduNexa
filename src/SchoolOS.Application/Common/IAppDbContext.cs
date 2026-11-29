@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SchoolOS.Domain.Audit;
 using SchoolOS.Domain.Staff;
 using SchoolOS.Domain.Structure;
 using SchoolOS.Domain.Students;
@@ -43,6 +44,8 @@ public interface IAppDbContext
     DbSet<StaffMember> StaffMembers { get; }
 
     DbSet<TeacherAssignment> TeacherAssignments { get; }
+
+    DbSet<AuditLogEntry> AuditLogs { get; }
 
     Task<int> NextStudentNumberAsync(int year, CancellationToken cancellationToken = default);
 
