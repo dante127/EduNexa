@@ -58,22 +58,24 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public async Task<int> NextStudentNumberAsync(int year, CancellationToken cancellationToken = default)
     {
-        // Lock the counter row so concurrent enrollments cannot allocate the same number.
-        var counter = await StudentNumberCounters
-            .FromSqlInterpolated($"SELECT * FROM students.student_number_counters WHERE year = {year} FOR UPDATE")
-            .SingleOrDefaultAsync(cancellationToken);
+        // Single atomic upsert: insert the counter row on first use, otherwise increment it.
+        // ON CONFLICT DO UPDATE takes a row lock, so concurrent enrollments serialize and
+        // never receive the same number. A plain SELECT ... FOR UPDATE followed by an INSERT
+        // would race on the first enrollment of a year, and a duplicate-key error would
+        // abort the surrounding transaction (so it cannot be caught and retried).
+        // SingleAsync composes over the raw SQL, which EF Core rejects for non-composable
+        // statements such as INSERT ... RETURNING. Materialize first, then select in memory.
+        var numbers = await Database
+            .SqlQuery<int>($"""
+                INSERT INTO students.student_number_counters (year, last_number)
+                VALUES ({year}, 1)
+                ON CONFLICT (year)
+                DO UPDATE SET last_number = students.student_number_counters.last_number + 1
+                RETURNING last_number AS "Value"
+                """)
+            .ToListAsync(cancellationToken);
 
-        if (counter is null)
-        {
-            counter = new StudentNumberCounter { Year = year, LastNumber = 1 };
-            StudentNumberCounters.Add(counter);
-        }
-        else
-        {
-            counter.LastNumber += 1;
-        }
-
-        return counter.LastNumber;
+        return numbers.Single();
     }
 
     public async Task<long> NextEmployeeNumberAsync(CancellationToken cancellationToken = default)
@@ -87,6 +89,23 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public Task<bool> UserExistsAsync(Guid userId, CancellationToken cancellationToken = default) =>
         Users.AnyAsync(user => user.Id == userId, cancellationToken);
+
+    public async Task<T> ExecuteInTransactionAsync<T>(
+        Func<CancellationToken, Task<T>> operation,
+        CancellationToken cancellationToken = default)
+    {
+        // A transaction may already be ambient (e.g. a caller composing use cases);
+        // in that case the outermost owner commits.
+        if (Database.CurrentTransaction is not null)
+        {
+            return await operation(cancellationToken);
+        }
+
+        await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
+        var result = await operation(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -174,6 +174,7 @@ See `requirements.md` §7 for the full register. Top execution risks: grading-mo
 | 2026-10-15 | M3 — Documents backend (part B-1) | Done | `student_documents` + local file storage, multipart upload (type/size/path validation), verification workflow, list/download/soft-delete; 40/40 tests |
 | 2026-10-15 | M3 — Students & admissions admin UI (part B-2) | Done | `/[locale]/students` + `/[locale]/admissions` screens (full workflow), EN/AR; npm build green, shells + proxied API smoke verified |
 | 2026-10-15 | M4 — Staff core backend (part A) | Done | `staff` schema (2 tables), EMP-#### allocation via sequence, user linking, teacher assignments, staff.view/manage perms; 50/50 tests |
+| 2026-11-29 | Hardening pass (pre-M5) | Done | Next.js 16.4.6 (critical advisories cleared); fallback authorization policy; fail-fast JWT key validation; HTTPS/HSTS + CORS allowlist + security headers; upload magic-byte sniffing; enrollment capacity + date-bound rules; explicit transaction for admission enrollment and atomic student-number upsert; 5 architecture tests; README + CI audits; 60/60 tests |
 
 ### Sequencing note (M2 ↔ M4)
 

@@ -27,6 +27,7 @@ public sealed class AuthController(
     private const string RefreshCookiePath = "/api/auth";
 
     [HttpPost("login")]
+    [AllowAnonymous]
     [EnableRateLimiting("auth")]
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken cancellationToken)
     {
@@ -57,6 +58,7 @@ public sealed class AuthController(
     }
 
     [HttpPost("refresh")]
+    [AllowAnonymous]
     public async Task<IActionResult> Refresh(CancellationToken cancellationToken)
     {
         var rawToken = Request.Cookies[RefreshCookieName];
@@ -90,6 +92,7 @@ public sealed class AuthController(
     }
 
     [HttpPost("logout")]
+    [AllowAnonymous]
     public async Task<IActionResult> Logout(CancellationToken cancellationToken)
     {
         var rawToken = Request.Cookies[RefreshCookieName];
@@ -119,6 +122,7 @@ public sealed class AuthController(
     }
 
     [HttpPost("password-reset/request")]
+    [AllowAnonymous]
     [EnableRateLimiting("auth")]
     public async Task<IActionResult> RequestPasswordReset(PasswordResetRequest request, CancellationToken cancellationToken)
     {
@@ -139,6 +143,8 @@ public sealed class AuthController(
     }
 
     [HttpPost("password-reset/confirm")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> ConfirmPasswordReset(PasswordResetConfirm request, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByEmailAsync(request.Email);

@@ -283,6 +283,84 @@ public sealed class StudentsApiTests(SchoolOsAppFactory factory) : IClassFixture
         return new Setup(yearId, gradeLevelId, sectionId);
     }
 
+    [Fact]
+    public async Task Enroll_RejectsWhenSectionIsAtCapacity()
+    {
+        using var client = await CreateAuthenticatedClientAsync(SchoolOsRoles.SchoolAdmin);
+        var setup = await CreateSetupAsync(client);
+
+        // A one-seat section: the second admission cannot be enrolled (docs/requirements.md §4.3).
+        var tinySection = await client.PostAsJsonAsync("/api/sections", new
+        {
+            academicYearId = setup.YearId,
+            gradeLevelId = setup.GradeLevelId,
+            name = "Tiny",
+            capacity = 1
+        });
+        Assert.Equal(HttpStatusCode.OK, tinySection.StatusCode);
+        var tinySectionId = (await tinySection.Content.ReadFromJsonAsync<IdPayload>())!.Id;
+
+        var firstApplication = await CreateApprovedApplicationAsync(client, setup, "CapA");
+        var firstEnroll = await client.PostAsJsonAsync(
+            $"/api/admission-applications/{firstApplication}/enroll",
+            new { classSectionId = tinySectionId, startDate = "2030-09-05", notes = (string?)null });
+        Assert.Equal(HttpStatusCode.OK, firstEnroll.StatusCode);
+
+        var secondApplication = await CreateApprovedApplicationAsync(client, setup, "CapB");
+        var secondEnroll = await client.PostAsJsonAsync(
+            $"/api/admission-applications/{secondApplication}/enroll",
+            new { classSectionId = tinySectionId, startDate = "2030-09-05", notes = (string?)null });
+
+        Assert.Equal(HttpStatusCode.Conflict, secondEnroll.StatusCode);
+        Assert.Contains("section_full", await secondEnroll.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Enroll_RejectsStartDateOutsideAcademicYear()
+    {
+        using var client = await CreateAuthenticatedClientAsync(SchoolOsRoles.SchoolAdmin);
+        var setup = await CreateSetupAsync(client);
+        var applicationId = await CreateApprovedApplicationAsync(client, setup, "Date");
+
+        var enroll = await client.PostAsJsonAsync($"/api/admission-applications/{applicationId}/enroll", new
+        {
+            classSectionId = setup.SectionId,
+            startDate = "2029-01-10",
+            notes = (string?)null
+        });
+
+        Assert.Equal(HttpStatusCode.Conflict, enroll.StatusCode);
+        Assert.Contains("enrollment_outside_year", await enroll.Content.ReadAsStringAsync());
+    }
+
+    private static async Task<Guid> CreateApprovedApplicationAsync(HttpClient client, Setup setup, string suffix)
+    {
+        var applicationResponse = await client.PostAsJsonAsync("/api/admission-applications", new
+        {
+            applicantFirstNameEn = "Test",
+            applicantLastNameEn = $"Student{suffix}",
+            applicantFirstNameAr = "طالب",
+            applicantLastNameAr = $"اختبار{suffix}",
+            dateOfBirth = "2015-04-01",
+            gender = "Male",
+            nationality = (string?)null,
+            academicYearId = setup.YearId,
+            desiredGradeLevelId = setup.GradeLevelId,
+            guardianName = $"Guardian {suffix}",
+            guardianPhone = "+963000000",
+            guardianEmail = (string?)null
+        });
+        Assert.Equal(HttpStatusCode.OK, applicationResponse.StatusCode);
+        var applicationId = (await applicationResponse.Content.ReadFromJsonAsync<IdPayload>())!.Id;
+
+        var approve = await client.PostAsJsonAsync(
+            $"/api/admission-applications/{applicationId}/approve",
+            new { notes = "Approved in test" });
+        Assert.Equal(HttpStatusCode.OK, approve.StatusCode);
+
+        return applicationId;
+    }
+
     private sealed record EnrolledStudent(Guid StudentId, string StudentNumber, Guid EnrollmentId, Guid ApplicationId);
 
     private static async Task<EnrolledStudent> EnrollStudentAsync(HttpClient client, Setup setup, string suffix)

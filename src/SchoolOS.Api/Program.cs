@@ -1,6 +1,7 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
@@ -47,9 +48,26 @@ builder.Services.AddRateLimiter(options =>
 });
 
 // Authentication: JWT bearer (HS256); access tokens are issued by the auth endpoints.
+// A missing/weak signing key is a configuration error, not a reason to silently disable
+// signature validation (docs/security-plan.md §6).
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "SchoolOS";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "SchoolOS.Client";
 var jwtSigningKey = builder.Configuration["Jwt:SigningKey"] ?? string.Empty;
+const string KnownDevSigningKey = "dev-only-signing-key-change-me-0123456789abcdef";
+
+if (jwtSigningKey.Length < 32)
+{
+    throw new InvalidOperationException(
+        "Jwt:SigningKey must be configured with at least 32 characters. " +
+        "Set Jwt__SigningKey (environment) or Jwt:SigningKey (user-secrets).");
+}
+
+if (builder.Environment.IsProduction() && jwtSigningKey == KnownDevSigningKey)
+{
+    throw new InvalidOperationException(
+        "The development JWT signing key is not allowed in Production. Configure a unique Jwt:SigningKey.");
+}
+
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -58,26 +76,43 @@ builder.Services
         {
             ValidIssuer = jwtIssuer,
             ValidAudience = jwtAudience,
-            IssuerSigningKey = jwtSigningKey.Length >= 32
-                ? new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSigningKey))
-                : null,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSigningKey)),
             ValidateIssuer = true,
             ValidateAudience = true,
-            ValidateIssuerSigningKey = jwtSigningKey.Length >= 32,
+            ValidateIssuerSigningKey = true,
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30)
         };
     });
 
 // One policy per permission code ("perm:<code>"); endpoints require the matching policy.
+// The fallback policy denies any endpoint that forgets to declare its own policy
+// (docs/security-plan.md §3): anonymous access must be explicit via [AllowAnonymous].
 builder.Services.AddAuthorization(options =>
 {
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+
     foreach (var permission in SchoolOsPermissions.All)
     {
         options.AddPolicy($"perm:{permission.Code}", policy =>
             policy.RequireAuthenticatedUser().RequireClaim("permission", permission.Code));
     }
 });
+
+// CORS: explicit origin allowlist from configuration (no wildcard, credentials only for
+// the refresh cookie). Unset in local dev because the Next.js rewrite proxy makes the
+// browser calls same-origin.
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+if (allowedOrigins.Length > 0)
+{
+    builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+        .WithOrigins(allowedOrigins)
+        .AllowAnyHeader()
+        .AllowAnyMethod()
+        .AllowCredentials()));
+}
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication();
@@ -88,18 +123,41 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseSerilogRequestLogging();
 
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
+// Security headers for API responses (docs/security-plan.md §5). The frontend serves its
+// own CSP; the API only guarantees it is never sniffed or framed.
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["X-Frame-Options"] = "DENY";
+    headers["Referrer-Policy"] = "no-referrer";
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    await next();
+});
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
+if (allowedOrigins.Length > 0)
+{
+    app.UseCors();
+}
+
 app.MapControllers();
-app.MapHealthChecks("/health/live");
-app.MapHealthChecks("/health/ready");
+app.MapHealthChecks("/health/live").AllowAnonymous();
+app.MapHealthChecks("/health/ready").AllowAnonymous();
 
 // Dev-only bootstrap (no-op unless Seed:DevAdmin:Enabled; refuses in Production).
 try

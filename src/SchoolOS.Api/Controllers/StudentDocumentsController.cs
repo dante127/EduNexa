@@ -2,6 +2,7 @@ using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SchoolOS.Api.ErrorHandling;
 using SchoolOS.Application.Students;
 
 namespace SchoolOS.Api.Controllers;
@@ -27,7 +28,28 @@ public sealed class StudentDocumentsController(IMediator mediator) : ControllerB
         [FromForm] string? notes,
         CancellationToken cancellationToken)
     {
-        await using var content = file.OpenReadStream();
+        await using var source = file.OpenReadStream();
+
+        // Sniff the leading bytes before the stream is consumed by storage.
+        var header = new byte[StudentDocumentRules.SniffLength];
+        var read = await source.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken);
+        if (read < header.Length)
+        {
+            header = header[..read];
+        }
+
+        // Seekable streams can rewind; otherwise replay the sniffed prefix.
+        // Ownership of the underlying stream stays with `source` in both cases.
+        Stream content = source;
+        if (source.CanSeek)
+        {
+            source.Position = 0;
+        }
+        else
+        {
+            content = new PrefixedStream(header, source);
+        }
+
         return Ok(await mediator.Send(
             new UploadStudentDocumentCommand(
                 studentId,
@@ -37,7 +59,8 @@ public sealed class StudentDocumentsController(IMediator mediator) : ControllerB
                 file.Length,
                 content,
                 CurrentUserId(),
-                notes),
+                notes,
+                header),
             cancellationToken));
     }
 

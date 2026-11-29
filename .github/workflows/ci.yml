@@ -24,6 +24,8 @@ jobs:
         run: dotnet build SchoolOS.sln --no-restore -c Release
       - name: Test
         run: dotnet test SchoolOS.sln --no-build -c Release
+      - name: Vulnerable packages
+        run: dotnet list SchoolOS.sln package --vulnerable --include-transitive
 
   frontend:
     name: Frontend build
@@ -36,9 +38,16 @@ jobs:
           cache: npm
           cache-dependency-path: src/web/package-lock.json
       - name: Install
+        # The lockfile records every platform variant, so `npm ci` installs the
+        # Linux native packages on the runner. The script below is a safety net
+        # for lockfiles regenerated on another platform; it is a no-op when the
+        # packages are already present.
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           node scripts/ci-install-platform-deps.mjs
+        working-directory: src/web
+      - name: Audit dependencies (fail on high/critical)
+        run: npm audit --audit-level=high
         working-directory: src/web
       - name: Build
         run: npm run build

@@ -51,4 +51,14 @@ public interface IAppDbContext
     Task<bool> UserExistsAsync(Guid userId, CancellationToken cancellationToken = default);
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Runs <paramref name="operation"/> inside one database transaction, committing only if
+    /// it completes. Multi-write use cases (admission enrollment, number allocation under a
+    /// row lock) rely on this so a failure cannot leave partial data behind
+    /// (docs/architecture.md §4).
+    /// </summary>
+    Task<T> ExecuteInTransactionAsync<T>(
+        Func<CancellationToken, Task<T>> operation,
+        CancellationToken cancellationToken = default);
 }

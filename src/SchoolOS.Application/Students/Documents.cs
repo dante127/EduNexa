@@ -10,6 +10,8 @@ namespace SchoolOS.Application.Students;
 /// <summary>
 /// Upload rules for student documents (docs: uploads are validated by type, size, and path).
 /// Storage paths are always server-generated; client file names are display-only.
+/// The declared MIME type is untrusted, so the leading bytes must match the type too
+/// (docs/security-plan.md §7 — content sniffing).
 /// </summary>
 public static class StudentDocumentRules
 {
@@ -20,6 +22,9 @@ public static class StudentDocumentRules
         ["image/png"] = ".png",
         ["image/webp"] = ".webp"
     };
+
+    /// <summary>Number of leading bytes needed to identify every allowed type.</summary>
+    public const int SniffLength = 12;
 
     public static string? ExtensionFor(string? contentType)
     {
@@ -36,6 +41,38 @@ public static class StudentDocumentRules
 
     public static bool IsValidDocumentType(string? value) =>
         Enum.TryParse<DocumentType>(value, ignoreCase: true, out _);
+
+    /// <summary>
+    /// Verifies that the file's leading bytes match the declared content type, so a renamed
+    /// executable or HTML file cannot be stored as a "PDF" or image.
+    /// </summary>
+    public static bool ContentMatchesDeclaredType(string? contentType, ReadOnlySpan<byte> header)
+    {
+        var normalized = contentType?.Split(';')[0].Trim();
+        if (string.IsNullOrEmpty(normalized))
+        {
+            return false;
+        }
+
+        return normalized.ToLowerInvariant() switch
+        {
+            // %PDF-
+            "application/pdf" => header.Length >= 5
+                && header[0] == 0x25 && header[1] == 0x50 && header[2] == 0x44 && header[3] == 0x46 && header[4] == 0x2D,
+            // FF D8 FF
+            "image/jpeg" => header.Length >= 3
+                && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF,
+            // 89 50 4E 47 0D 0A 1A 0A
+            "image/png" => header.Length >= 8
+                && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47
+                && header[4] == 0x0D && header[5] == 0x0A && header[6] == 0x1A && header[7] == 0x0A,
+            // "RIFF" .... "WEBP"
+            "image/webp" => header.Length >= 12
+                && header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46
+                && header[8] == 0x57 && header[9] == 0x45 && header[10] == 0x42 && header[11] == 0x50,
+            _ => false
+        };
+    }
 }
 
 public sealed record StudentDocumentDto(
@@ -98,7 +135,8 @@ public sealed record UploadStudentDocumentCommand(
     long Size,
     Stream Content,
     Guid UploadedByUserId,
-    string? Notes) : IRequest<StudentDocumentDto>;
+    string? Notes,
+    byte[]? HeaderBytes = null) : IRequest<StudentDocumentDto>;
 
 public sealed class UploadStudentDocumentValidator : AbstractValidator<UploadStudentDocumentCommand>
 {
@@ -117,6 +155,11 @@ public sealed class UploadStudentDocumentValidator : AbstractValidator<UploadStu
             .GreaterThan(0).WithMessage("File is empty.")
             .LessThanOrEqualTo(maxBytes).WithMessage($"File exceeds the maximum size of {maxBytes} bytes.");
         RuleFor(x => x.Notes).MaximumLength(500);
+        RuleFor(x => x)
+            .Must(command => StudentDocumentRules.ContentMatchesDeclaredType(
+                command.ContentType,
+                command.HeaderBytes ?? []))
+            .WithMessage("The file content does not match its declared type.");
     }
 }
 

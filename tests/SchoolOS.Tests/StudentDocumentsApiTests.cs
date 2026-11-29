@@ -109,6 +109,29 @@ public sealed class StudentDocumentsApiTests(SchoolOsAppFactory factory) : IClas
     }
 
     [Fact]
+    public async Task Upload_RejectsContentThatDoesNotMatchDeclaredType()
+    {
+        using var admin = await CreateAuthenticatedClientAsync(SchoolOsRoles.SchoolAdmin);
+        var studentId = await CreateEnrolledStudentAsync(admin);
+
+        // Declares PDF but the bytes are an HTML document: the sniff must reject it
+        // (docs/security-plan.md §7).
+        var upload = await UploadDocumentAsync(
+            admin,
+            studentId,
+            System.Text.Encoding.ASCII.GetBytes("<html><script>alert(1)</script></html>"),
+            fileName: "innocent.pdf",
+            contentType: "application/pdf");
+
+        Assert.Equal(HttpStatusCode.BadRequest, upload.StatusCode);
+
+        var list = await admin.GetAsync($"/api/students/{studentId}/documents");
+        var documents = await list.Content.ReadFromJsonAsync<List<DocumentPayload>>();
+        Assert.NotNull(documents);
+        Assert.Empty(documents!);
+    }
+
+    [Fact]
     public async Task Verify_TransitionsOnce_ThenConflicts()
     {
         using var admin = await CreateAuthenticatedClientAsync(SchoolOsRoles.SchoolAdmin);

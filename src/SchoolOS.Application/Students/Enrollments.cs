@@ -83,24 +83,19 @@ public sealed class CreateEnrollmentHandler(IAppDbContext db)
             throw new NotFoundException("AcademicYear", request.AcademicYearId);
         }
 
-        var section = await db.ClassSections
-            .SingleOrDefaultAsync(candidate => candidate.Id == request.ClassSectionId, cancellationToken)
-            ?? throw new NotFoundException("ClassSection", request.ClassSectionId);
-
-        if (section.AcademicYearId != request.AcademicYearId || section.GradeLevelId != request.GradeLevelId)
-        {
-            throw new ConflictException("section_mismatch", "The section does not belong to the requested academic year and grade level.");
-        }
-
-        var alreadyOpen = await db.Enrollments.AnyAsync(
-            enrollment => enrollment.StudentId == request.StudentId
-                && enrollment.AcademicYearId == request.AcademicYearId
-                && enrollment.Status == EnrollmentStatus.Enrolled,
+        await EnrollmentRules.EnsureSectionAcceptsEnrollmentAsync(
+            db,
+            request.AcademicYearId,
+            request.GradeLevelId,
+            request.ClassSectionId,
+            request.StartDate,
             cancellationToken);
-        if (alreadyOpen)
-        {
-            throw new ConflictException("already_enrolled", "The student already has an open enrollment for this academic year.");
-        }
+
+        await EnrollmentRules.EnsureNoOpenEnrollmentAsync(
+            db,
+            request.StudentId,
+            request.AcademicYearId,
+            cancellationToken);
 
         var entity = new Enrollment
         {

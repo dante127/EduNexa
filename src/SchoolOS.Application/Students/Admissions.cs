@@ -377,6 +377,19 @@ public sealed class EnrollAdmissionApplicationHandler(IAppDbContext db)
         EnrollAdmissionApplicationCommand request,
         CancellationToken cancellationToken)
     {
+        // One transaction: the student-number counter upsert only serializes allocations
+        // while a transaction is open, and a failure part-way must not leave a student
+        // without an enrollment.
+        return await db.ExecuteInTransactionAsync(
+            token => EnrollCoreAsync(db, request, token),
+            cancellationToken);
+    }
+
+    private static async Task<AdmissionEnrollmentResultDto> EnrollCoreAsync(
+        IAppDbContext db,
+        EnrollAdmissionApplicationCommand request,
+        CancellationToken cancellationToken)
+    {
         var application = await db.AdmissionApplications
             .SingleOrDefaultAsync(candidate => candidate.Id == request.Id, cancellationToken)
             ?? throw new NotFoundException("AdmissionApplication", request.Id);
@@ -395,15 +408,13 @@ public sealed class EnrollAdmissionApplicationHandler(IAppDbContext db)
             .SingleOrDefaultAsync(candidate => candidate.Id == application.AcademicYearId, cancellationToken)
             ?? throw new NotFoundException("AcademicYear", application.AcademicYearId);
 
-        var section = await db.ClassSections
-            .SingleOrDefaultAsync(candidate => candidate.Id == request.ClassSectionId, cancellationToken)
-            ?? throw new NotFoundException("ClassSection", request.ClassSectionId);
-
-        if (section.AcademicYearId != application.AcademicYearId
-            || section.GradeLevelId != application.DesiredGradeLevelId)
-        {
-            throw new ConflictException("section_mismatch", "The section does not belong to the application's academic year and grade level.");
-        }
+        await EnrollmentRules.EnsureSectionAcceptsEnrollmentAsync(
+            db,
+            application.AcademicYearId,
+            application.DesiredGradeLevelId,
+            request.ClassSectionId,
+            request.StartDate,
+            cancellationToken);
 
         var studentNumber = await AllocateStudentNumberAsync(db, year.StartDate.Year, cancellationToken);
 
