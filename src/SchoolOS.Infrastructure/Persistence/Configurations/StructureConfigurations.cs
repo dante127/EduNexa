@@ -142,3 +142,64 @@ public sealed class ClassroomConfiguration : IEntityTypeConfiguration<Classroom>
         builder.HasIndex(room => room.Name).IsUnique();
     }
 }
+
+public sealed class TimetableSlotConfiguration : IEntityTypeConfiguration<TimetableSlot>
+{
+    public void Configure(EntityTypeBuilder<TimetableSlot> builder)
+    {
+        builder.ToTable("timetable_slots", AppModuleSchemas.Structure, table =>
+        {
+            table.HasCheckConstraint("ck_timetable_slots_day_of_week", "day_of_week BETWEEN 0 AND 6");
+            table.HasCheckConstraint("ck_timetable_slots_time_order", "end_time > start_time");
+        });
+
+        builder.HasKey(slot => slot.Id);
+
+        builder.HasIndex(slot => new
+            {
+                slot.ClassSectionId,
+                slot.AcademicTermId,
+                slot.DayOfWeek,
+                slot.StartTime
+            })
+            .IsUnique()
+            .HasDatabaseName("ux_timetable_exact");
+
+        builder.HasIndex(slot => slot.AcademicYearId);
+        builder.HasIndex(slot => slot.AcademicTermId);
+        builder.HasIndex(slot => slot.ClassSectionId);
+        builder.HasIndex(slot => slot.SubjectId);
+        builder.HasIndex(slot => slot.StaffMemberId);
+        builder.HasIndex(slot => slot.ClassroomId);
+
+        builder.HasOne<AcademicYear>()
+            .WithMany()
+            .HasForeignKey(slot => slot.AcademicYearId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<AcademicTerm>()
+            .WithMany()
+            .HasForeignKey(slot => slot.AcademicTermId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<ClassSection>()
+            .WithMany()
+            .HasForeignKey(slot => slot.ClassSectionId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<Subject>()
+            .WithMany()
+            .HasForeignKey(slot => slot.SubjectId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<Domain.Staff.StaffMember>()
+            .WithMany()
+            .HasForeignKey(slot => slot.StaffMemberId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<Classroom>()
+            .WithMany()
+            .HasForeignKey(slot => slot.ClassroomId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

@@ -86,6 +86,33 @@ public sealed class AuditLogTests(SchoolOsAppFactory factory) : IClassFixture<Sc
     }
 
     [Fact]
+    public async Task FailedLoginAndForbiddenRequest_WriteSecurityEvents()
+    {
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+
+        var badLogin = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { emailOrUserName = "missing@test.local", password = "WrongPassword1!" });
+        Assert.Equal(HttpStatusCode.Unauthorized, badLogin.StatusCode);
+
+        var (token, _) = await CreateTeacherAndLoginAsync(client);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var forbidden = await client.GetAsync("/api/staff");
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var events = await db.AuditLogs
+            .AsNoTracking()
+            .Where(entry => entry.Action == "LoginFailed" || entry.Action == "AccessDenied")
+            .ToListAsync();
+
+        Assert.Contains(events, entry => entry.Action == "LoginFailed" && entry.EntityType == "AppUser");
+        Assert.Contains(events, entry => entry.Action == "AccessDenied" && entry.EntityType == "HttpRequest");
+        Assert.All(events, entry => Assert.DoesNotContain("WrongPassword1!", entry.Changes));
+    }
+
+    [Fact]
     public async Task AuditRows_CannotBeUpdatedOrDeleted()
     {
         using var scope = factory.Services.CreateScope();
@@ -142,6 +169,34 @@ public sealed class AuditLogTests(SchoolOsAppFactory factory) : IClassFixture<Sc
         var payload = await login.Content.ReadFromJsonAsync<LoginPayload>();
         Assert.NotNull(payload);
 
+        return (payload!.AccessToken, user.Id);
+    }
+
+    private async Task<(string Token, Guid UserId)> CreateTeacherAndLoginAsync(HttpClient client)
+    {
+        using var scope = factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+
+        var email = $"audit-teacher-{Guid.NewGuid():N}@test.local";
+        var user = new AppUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = email,
+            Email = email,
+            EmailConfirmed = true,
+            Status = UserStatuses.Active
+        };
+
+        var created = await userManager.CreateAsync(user, "Password1X");
+        Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(error => error.Description)));
+
+        var role = await userManager.AddToRoleAsync(user, SchoolOsRoles.Teacher);
+        Assert.True(role.Succeeded, string.Join("; ", role.Errors.Select(error => error.Description)));
+
+        var login = await client.PostAsJsonAsync("/api/auth/login", new { emailOrUserName = email, password = "Password1X" });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var payload = await login.Content.ReadFromJsonAsync<LoginPayload>();
+        Assert.NotNull(payload);
         return (payload!.AccessToken, user.Id);
     }
 

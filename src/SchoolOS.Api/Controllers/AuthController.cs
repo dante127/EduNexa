@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using SchoolOS.Api.Contracts;
 using SchoolOS.Api.ErrorHandling;
+using SchoolOS.Application.Common;
 using SchoolOS.Infrastructure.Identity;
 
 namespace SchoolOS.Api.Controllers;
@@ -23,7 +24,8 @@ public sealed class AuthController(
     IRefreshTokenService refreshTokenService,
     IOptions<JwtOptions> jwtOptions,
     IWebHostEnvironment environment,
-    ILogger<AuthController> logger) : ControllerBase
+    ILogger<AuthController> logger,
+    IAuditEventWriter auditEvents) : ControllerBase
 {
     private const string RefreshCookieName = "schoolos_rt";
     private const string RefreshCookiePath = "/api/auth";
@@ -52,17 +54,20 @@ public sealed class AuthController(
 
         if (user is null || user.Status != UserStatuses.Active)
         {
+            await RecordLoginFailureAsync(user?.Id, "unknown_account");
             return InvalidCredentials();
         }
 
         if (await userManager.IsLockedOutAsync(user))
         {
+            await RecordLoginFailureAsync(user.Id, "locked_out");
             return InvalidCredentials();
         }
 
         if (!await userManager.CheckPasswordAsync(user, request.Password))
         {
             await userManager.AccessFailedAsync(user);
+            await RecordLoginFailureAsync(user.Id, "bad_password");
             return InvalidCredentials();
         }
 
@@ -227,6 +232,17 @@ public sealed class AuthController(
 
     private void DeleteRefreshCookie() =>
         Response.Cookies.Delete(RefreshCookieName, new CookieOptions { Path = RefreshCookiePath });
+
+    private async Task RecordLoginFailureAsync(Guid? userId, string reason)
+    {
+        // Only the reason code is recorded — never the submitted password or token.
+        await auditEvents.WriteEventAsync(
+            "LoginFailed",
+            "AppUser",
+            userId?.ToString() ?? "unknown",
+            $"{{\"reason\":\"{reason}\"}}",
+            HttpContext.RequestAborted);
+    }
 
     private ObjectResult InvalidCredentials() =>
         ProblemWithCode(StatusCodes.Status401Unauthorized, "invalid_credentials", "Invalid credentials.");

@@ -40,6 +40,8 @@ public sealed class AppDbContext(
 
     public DbSet<Classroom> Classrooms => Set<Classroom>();
 
+    public DbSet<TimetableSlot> TimetableSlots => Set<TimetableSlot>();
+
     public DbSet<Student> Students => Set<Student>();
 
     public DbSet<Guardian> Guardians => Set<Guardian>();

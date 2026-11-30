@@ -176,6 +176,7 @@ See `requirements.md` §7 for the full register. Top execution risks: grading-mo
 | 2026-10-15 | M4 — Staff core backend (part A) | Done | `staff` schema (2 tables), EMP-#### allocation via sequence, user linking, teacher assignments, staff.view/manage perms; 50/50 tests |
 | 2026-11-29 | Hardening pass (pre-M5) | Done | Next.js 16.4.6 (critical advisories cleared); fallback authorization policy; fail-fast JWT key validation; HTTPS/HSTS + CORS allowlist + security headers; upload magic-byte sniffing; enrollment capacity + date-bound rules; explicit transaction for admission enrollment and atomic student-number upsert; 5 architecture tests; README + CI audits; 60/60 tests |
 | 2026-11-29 | Security-gap closure (pre-M5) | Done | Append-only `audit.audit_logs` written inside `SaveChangesAsync` (actor/IP/correlation from the request, secret fields redacted, DB trigger blocks UPDATE/DELETE); `/api/auth/csrf` antiforgery bootstrap enforced on refresh+logout with frontend client wiring; CSP + security headers in `next.config.ts`; upload rate-limit policy; 65/65 tests |
+| 2026-11-30 | M4 — Staff & timetable (part B) | Done | `structure.timetable_slots` with btree_gist exclusion constraints for teacher/classroom/section overlap; create/list/delete slots + teacher eligibility + workload API; staff/assignments/timetable/workload admin UI (EN/AR, RTL); explicit audit events for failed logins and 403 responses; 70/70 tests |
 
 ### Sequencing note (M2 ↔ M4)
 

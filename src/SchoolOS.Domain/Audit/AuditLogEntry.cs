@@ -15,7 +15,7 @@ public sealed class AuditLogEntry
     /// <summary>Denormalized actor name so the entry stays readable after the user is gone.</summary>
     public string? ActorDisplay { get; set; }
 
-    /// <summary>Added | Modified | Deleted.</summary>
+    /// <summary>Added | Modified | Deleted | LoginFailed | AccessDenied.</summary>
     public string Action { get; set; } = string.Empty;
 
     /// <summary>Module that owns the entity (students, staff, structure, identity, …).</summary>

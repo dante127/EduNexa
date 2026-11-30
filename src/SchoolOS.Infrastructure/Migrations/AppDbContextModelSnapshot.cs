@@ -710,6 +710,82 @@ namespace SchoolOS.Infrastructure.Migrations
                     b.ToTable("subjects", "structure");
                 });
 
+            modelBuilder.Entity("SchoolOS.Domain.Structure.TimetableSlot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AcademicTermId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("academic_term_id");
+
+                    b.Property<Guid>("AcademicYearId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("academic_year_id");
+
+                    b.Property<Guid>("ClassSectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("class_section_id");
+
+                    b.Property<Guid>("ClassroomId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("classroom_id");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("integer")
+                        .HasColumnName("day_of_week");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("end_time");
+
+                    b.Property<Guid>("StaffMemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("staff_member_id");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("start_time");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_timetable_slots");
+
+                    b.HasIndex("AcademicTermId")
+                        .HasDatabaseName("ix_timetable_slots_academic_term_id");
+
+                    b.HasIndex("AcademicYearId")
+                        .HasDatabaseName("ix_timetable_slots_academic_year_id");
+
+                    b.HasIndex("ClassSectionId")
+                        .HasDatabaseName("ix_timetable_slots_class_section_id");
+
+                    b.HasIndex("ClassroomId")
+                        .HasDatabaseName("ix_timetable_slots_classroom_id");
+
+                    b.HasIndex("StaffMemberId")
+                        .HasDatabaseName("ix_timetable_slots_staff_member_id");
+
+                    b.HasIndex("SubjectId")
+                        .HasDatabaseName("ix_timetable_slots_subject_id");
+
+                    b.HasIndex("ClassSectionId", "AcademicTermId", "DayOfWeek", "StartTime")
+                        .IsUnique()
+                        .HasDatabaseName("ux_timetable_exact");
+
+                    b.ToTable("timetable_slots", "structure", t =>
+                        {
+                            t.HasCheckConstraint("ck_timetable_slots_day_of_week", "day_of_week BETWEEN 0 AND 6");
+
+                            t.HasCheckConstraint("ck_timetable_slots_time_order", "end_time > start_time");
+                        });
+                });
+
             modelBuilder.Entity("SchoolOS.Domain.Students.AdmissionApplication", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2023,6 +2099,51 @@ namespace SchoolOS.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_class_sections_grade_levels_grade_level_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Structure.TimetableSlot", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Structure.AcademicTerm", null)
+                        .WithMany()
+                        .HasForeignKey("AcademicTermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_timetable_slots_academic_terms_academic_term_id");
+
+                    b.HasOne("SchoolOS.Domain.Structure.AcademicYear", null)
+                        .WithMany()
+                        .HasForeignKey("AcademicYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_timetable_slots_academic_years_academic_year_id");
+
+                    b.HasOne("SchoolOS.Domain.Structure.ClassSection", null)
+                        .WithMany()
+                        .HasForeignKey("ClassSectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_timetable_slots_class_sections_class_section_id");
+
+                    b.HasOne("SchoolOS.Domain.Structure.Classroom", null)
+                        .WithMany()
+                        .HasForeignKey("ClassroomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_timetable_slots_classrooms_classroom_id");
+
+                    b.HasOne("SchoolOS.Domain.Staff.StaffMember", null)
+                        .WithMany()
+                        .HasForeignKey("StaffMemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_timetable_slots_staff_members_staff_member_id");
+
+                    b.HasOne("SchoolOS.Domain.Structure.Subject", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_timetable_slots_subjects_subject_id");
                 });
 
             modelBuilder.Entity("SchoolOS.Domain.Students.AdmissionApplication", b =>

@@ -444,5 +444,123 @@
       "section_mismatch": "The selected section does not match the application's academic year and grade level.",
       "already_enrolled": "The student already has an open enrollment for this academic year."
     }
+  },
+  "staff": {
+    "nav": {
+      "title": "Staff",
+      "dashboard": "Dashboard",
+      "staff": "Staff members",
+      "assignments": "Teacher assignments",
+      "timetable": "Timetable",
+      "workload": "Workload"
+    },
+    "common": {
+      "loading": "Loading…",
+      "saving": "Saving…",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "all": "All",
+      "select": "Select…",
+      "required": "This field is required.",
+      "invalidNumber": "Please enter a valid number.",
+      "invalidEmail": "Please enter a valid email address.",
+      "active": "Active",
+      "actions": "Actions",
+      "academicYear": "Academic year",
+      "term": "Term",
+      "teacher": "Teacher",
+      "subject": "Subject",
+      "section": "Section",
+      "classroom": "Classroom",
+      "day": "Day",
+      "time": "Time",
+      "employeeNumber": "Employee number"
+    },
+    "list": {
+      "title": "Staff members",
+      "description": "Manage staff records and employment details.",
+      "create": "New staff member",
+      "createTitle": "Create staff member",
+      "editTitle": "Edit staff member",
+      "search": "Search",
+      "status": "Status",
+      "employeeNumber": "Employee number",
+      "name": "Name",
+      "position": "Position",
+      "department": "Department",
+      "hireDate": "Hire date",
+      "contractType": "Contract type",
+      "phone": "Phone",
+      "email": "Email",
+      "emergencyContact": "Emergency contact",
+      "notes": "Notes",
+      "empty": "No staff members yet.",
+      "onLeave": "On leave",
+      "terminated": "Terminated",
+      "statuses": {
+        "Active": "Active",
+        "OnLeave": "On leave",
+        "Terminated": "Terminated"
+      },
+      "contractTypes": {
+        "FullTime": "Full time",
+        "PartTime": "Part time",
+        "Contract": "Contract"
+      },
+      "firstNameEn": "First name (EN)",
+      "lastNameEn": "Last name (EN)",
+      "firstNameAr": "First name (AR)",
+      "lastNameAr": "Last name (AR)"
+    },
+    "assignments": {
+      "title": "Teacher assignments",
+      "description": "Assign teachers to subjects and sections for an academic year.",
+      "create": "New assignment",
+      "createTitle": "Create assignment",
+      "empty": "No assignments for this year.",
+      "deleteTitle": "Delete assignment",
+      "deleteMessage": "Remove this teacher assignment?"
+    },
+    "timetable": {
+      "title": "Timetable",
+      "description": "Weekly lesson slots with overlap protection.",
+      "create": "New slot",
+      "createTitle": "Create timetable slot",
+      "empty": "No timetable slots yet.",
+      "deleteTitle": "Delete slot",
+      "deleteMessage": "Remove this timetable slot?",
+      "startTime": "Start",
+      "endTime": "End",
+      "days": {
+        "0": "Sunday",
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday"
+      }
+    },
+    "workload": {
+      "title": "Staff workload",
+      "description": "Assignments and weekly periods per teacher.",
+      "empty": "No staff workload data.",
+      "assignments": "Assignments",
+      "periods": "Periods / week"
+    },
+    "errors": {
+      "generic": "The operation could not be completed. Please check the data and try again.",
+      "serverError": "A server error occurred. Please try again.",
+      "validation_error": "Some fields are invalid. Please review and try again.",
+      "not_found": "The requested record was not found.",
+      "duplicate_employee_number": "A staff member with this employee number already exists.",
+      "duplicate_assignment": "This teacher is already assigned to this subject and section for the academic year.",
+      "section_year_mismatch": "The section does not belong to the requested academic year.",
+      "teacher_not_assigned": "The staff member is not assigned to this subject and section for the academic year.",
+      "timetable_overlap": "This slot overlaps an existing slot for the teacher, classroom, or section.",
+      "term_year_mismatch": "The term does not belong to the academic year."
+    }
   }
 }

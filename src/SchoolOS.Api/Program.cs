@@ -21,6 +21,7 @@ builder.Services.AddSerilog(configuration => configuration
 builder.Services.AddControllers();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<SchoolOS.Application.Common.IAuditContext, SchoolOS.Api.ErrorHandling.HttpAuditContext>();
+builder.Services.AddScoped<SchoolOS.Application.Common.IAuditEventWriter, SchoolOS.Infrastructure.Persistence.AuditEventWriter>();
 
 // Antiforgery protects the only cookie-authenticated endpoints (refresh, logout). The token
 // is issued by GET /api/auth/csrf and echoed in the X-CSRF-TOKEN header
@@ -180,6 +181,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseRateLimiter();
+app.UseMiddleware<AccessDeniedAuditMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -25,6 +25,8 @@ public interface IAppDbContext
 
     DbSet<Classroom> Classrooms { get; }
 
+    DbSet<TimetableSlot> TimetableSlots { get; }
+
     DbSet<School> Schools { get; }
 
     DbSet<Student> Students { get; }
