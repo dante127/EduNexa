@@ -153,6 +153,430 @@ namespace SchoolOS.Infrastructure.Migrations
                     b.ToTable("user_tokens", "identity");
                 });
 
+            modelBuilder.Entity("SchoolOS.Domain.Academics.Assessment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AcademicTermId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("academic_term_id");
+
+                    b.Property<DateOnly>("AssessmentDate")
+                        .HasColumnType("date")
+                        .HasColumnName("assessment_date");
+
+                    b.Property<Guid>("ClassSectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("class_section_id");
+
+                    b.Property<decimal>("MaxMarks")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasColumnName("max_marks");
+
+                    b.Property<Guid>("StaffMemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("staff_member_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("type");
+
+                    b.Property<decimal>("WeightPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("weight_percent");
+
+                    b.HasKey("Id")
+                        .HasName("pk_assessments");
+
+                    b.HasIndex("AcademicTermId")
+                        .HasDatabaseName("ix_assessments_academic_term_id");
+
+                    b.HasIndex("StaffMemberId")
+                        .HasDatabaseName("ix_assessments_staff_member_id");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_assessments_status");
+
+                    b.HasIndex("SubjectId")
+                        .HasDatabaseName("ix_assessments_subject_id");
+
+                    b.HasIndex("ClassSectionId", "SubjectId", "AcademicTermId")
+                        .HasDatabaseName("ix_assessments_section_subject_term");
+
+                    b.ToTable("assessments", "academics", t =>
+                        {
+                            t.HasCheckConstraint("ck_assessments_max_marks", "max_marks > 0");
+
+                            t.HasCheckConstraint("ck_assessments_status", "status IN ('Draft', 'Open', 'Closed', 'Approved', 'Published')");
+
+                            t.HasCheckConstraint("ck_assessments_weight", "weight_percent >= 0 AND weight_percent <= 100");
+                        });
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Academics.AssessmentComponent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AssessmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assessment_id");
+
+                    b.Property<decimal>("MaxMarks")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasColumnName("max_marks");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("title");
+
+                    b.Property<decimal>("WeightPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("weight_percent");
+
+                    b.HasKey("Id")
+                        .HasName("pk_assessment_components");
+
+                    b.HasIndex("AssessmentId", "Sequence")
+                        .IsUnique()
+                        .HasDatabaseName("ux_components");
+
+                    b.ToTable("assessment_components", "academics", t =>
+                        {
+                            t.HasCheckConstraint("ck_assessment_components_max_marks", "max_marks > 0");
+
+                            t.HasCheckConstraint("ck_assessment_components_sequence", "sequence > 0");
+
+                            t.HasCheckConstraint("ck_assessment_components_weight", "weight_percent >= 0 AND weight_percent <= 100");
+                        });
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Academics.Grade", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<Guid>("AssessmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assessment_id");
+
+                    b.Property<Guid>("ComponentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("component_id");
+
+                    b.Property<Guid>("EnteredByStaffId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entered_by_staff_id");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<decimal>("Score")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasColumnName("score");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_grades");
+
+                    b.HasIndex("AssessmentId")
+                        .HasDatabaseName("ix_grades_assessment");
+
+                    b.HasIndex("ComponentId")
+                        .HasDatabaseName("ix_grades_component");
+
+                    b.HasIndex("EnteredByStaffId")
+                        .HasDatabaseName("ix_grades_entered_by_staff_id");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_grades_status");
+
+                    b.HasIndex("StudentId", "ComponentId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_grades");
+
+                    b.ToTable("grades", "academics", t =>
+                        {
+                            t.HasCheckConstraint("ck_grades_score", "score >= 0");
+
+                            t.HasCheckConstraint("ck_grades_status", "status IN ('Draft', 'Submitted', 'Approved', 'Published')");
+                        });
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Academics.GradeChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid>("ChangedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("changed_by_user_id");
+
+                    b.Property<Guid>("GradeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("grade_id");
+
+                    b.Property<decimal>("NewScore")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasColumnName("new_score");
+
+                    b.Property<decimal>("OldScore")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasColumnName("old_score");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("Id")
+                        .HasName("pk_grade_changes");
+
+                    b.HasIndex("GradeId")
+                        .HasDatabaseName("ix_grade_changes_grade");
+
+                    b.ToTable("grade_changes", "academics");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Academics.GradingPolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("DisplayDecimals")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(2)
+                        .HasColumnName("display_decimals");
+
+                    b.Property<Guid?>("GradeLevelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("grade_level_id");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name_ar");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name_en");
+
+                    b.Property<decimal>("PassMark")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("pass_mark");
+
+                    b.Property<string>("RoundingMode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("rounding_mode");
+
+                    b.HasKey("Id")
+                        .HasName("pk_grading_policies");
+
+                    b.HasIndex("GradeLevelId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_grading_policies_level");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("GradeLevelId"), false);
+
+                    b.ToTable("grading_policies", "academics", t =>
+                        {
+                            t.HasCheckConstraint("ck_grading_policies_decimals", "display_decimals >= 0 AND display_decimals <= 2");
+
+                            t.HasCheckConstraint("ck_grading_policies_pass_mark", "pass_mark >= 0 AND pass_mark <= 100");
+
+                            t.HasCheckConstraint("ck_grading_policies_rounding", "rounding_mode IN ('HalfUp', 'HalfEven', 'Floor')");
+                        });
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Academics.ReportCard", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AcademicTermId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("academic_term_id");
+
+                    b.Property<decimal>("OverallAverage")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("overall_average");
+
+                    b.Property<DateTimeOffset>("PublishedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid>("PublishedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("published_by_user_id");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_report_cards");
+
+                    b.HasIndex("AcademicTermId")
+                        .HasDatabaseName("ix_report_cards_academic_term_id");
+
+                    b.HasIndex("StudentId", "AcademicTermId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ux_report_cards");
+
+                    b.ToTable("report_cards", "academics", t =>
+                        {
+                            t.HasCheckConstraint("ck_report_cards_version", "version > 0");
+                        });
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Academics.TermSubjectResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AcademicTermId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("academic_term_id");
+
+                    b.Property<decimal>("Average")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("average");
+
+                    b.Property<DateTimeOffset>("ComputedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("computed_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("outcome");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_term_subject_results");
+
+                    b.HasIndex("AcademicTermId")
+                        .HasDatabaseName("ix_term_subject_results_academic_term_id");
+
+                    b.HasIndex("SubjectId")
+                        .HasDatabaseName("ix_term_subject_results_subject_id");
+
+                    b.HasIndex("StudentId", "AcademicTermId", "SubjectId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ux_term_results");
+
+                    b.ToTable("term_subject_results", "academics", t =>
+                        {
+                            t.HasCheckConstraint("ck_term_subject_results_outcome", "outcome IN ('Pass', 'Fail')");
+
+                            t.HasCheckConstraint("ck_term_subject_results_version", "version > 0");
+                        });
+                });
+
             modelBuilder.Entity("SchoolOS.Domain.Attendance.AttendanceRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2275,6 +2699,138 @@ namespace SchoolOS.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Academics.Assessment", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Structure.AcademicTerm", null)
+                        .WithMany()
+                        .HasForeignKey("AcademicTermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_assessments_academic_terms_academic_term_id");
+
+                    b.HasOne("SchoolOS.Domain.Structure.ClassSection", null)
+                        .WithMany()
+                        .HasForeignKey("ClassSectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_assessments_class_sections_class_section_id");
+
+                    b.HasOne("SchoolOS.Domain.Staff.StaffMember", null)
+                        .WithMany()
+                        .HasForeignKey("StaffMemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_assessments_staff_members_staff_member_id");
+
+                    b.HasOne("SchoolOS.Domain.Structure.Subject", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_assessments_subjects_subject_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Academics.AssessmentComponent", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Academics.Assessment", null)
+                        .WithMany()
+                        .HasForeignKey("AssessmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_assessment_components_assessments_assessment_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Academics.Grade", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Academics.Assessment", null)
+                        .WithMany()
+                        .HasForeignKey("AssessmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_grades_assessments_assessment_id");
+
+                    b.HasOne("SchoolOS.Domain.Academics.AssessmentComponent", null)
+                        .WithMany()
+                        .HasForeignKey("ComponentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_grades_assessment_components_component_id");
+
+                    b.HasOne("SchoolOS.Domain.Staff.StaffMember", null)
+                        .WithMany()
+                        .HasForeignKey("EnteredByStaffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_grades_staff_members_entered_by_staff_id");
+
+                    b.HasOne("SchoolOS.Domain.Students.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_grades_students_student_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Academics.GradeChange", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Academics.Grade", null)
+                        .WithMany()
+                        .HasForeignKey("GradeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_grade_changes_grades_grade_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Academics.GradingPolicy", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Structure.GradeLevel", null)
+                        .WithMany()
+                        .HasForeignKey("GradeLevelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_grading_policies_grade_levels_grade_level_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Academics.ReportCard", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Structure.AcademicTerm", null)
+                        .WithMany()
+                        .HasForeignKey("AcademicTermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_report_cards_academic_terms_academic_term_id");
+
+                    b.HasOne("SchoolOS.Domain.Students.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_report_cards_students_student_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Academics.TermSubjectResult", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Structure.AcademicTerm", null)
+                        .WithMany()
+                        .HasForeignKey("AcademicTermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_term_subject_results_academic_terms_academic_term_id");
+
+                    b.HasOne("SchoolOS.Domain.Students.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_term_subject_results_students_student_id");
+
+                    b.HasOne("SchoolOS.Domain.Structure.Subject", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_term_subject_results_subjects_subject_id");
                 });
 
             modelBuilder.Entity("SchoolOS.Domain.Attendance.AttendanceRecord", b =>

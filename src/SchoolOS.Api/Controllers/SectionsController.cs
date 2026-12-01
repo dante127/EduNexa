@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SchoolOS.Application.Structure;
+using SchoolOS.Application.Students;
 
 namespace SchoolOS.Api.Controllers;
 
@@ -17,6 +18,11 @@ public sealed class SectionsController(IMediator mediator) : ControllerBase
         [FromQuery] Guid? gradeLevelId,
         CancellationToken cancellationToken) =>
         Ok(await mediator.Send(new ListClassSectionsQuery(academicYearId, gradeLevelId), cancellationToken));
+
+    [HttpGet("{id:guid}/students")]
+    [Authorize(Policy = "perm:students.view")]
+    public async Task<IActionResult> ListStudents(Guid id, CancellationToken cancellationToken) =>
+        Ok(await mediator.Send(new ListSectionStudentsQuery(id), cancellationToken));
 
     [HttpPost]
     [Authorize(Policy = "perm:structure.manage")]

@@ -17,6 +17,14 @@ public sealed record EnrollmentDto(
     DateOnly? EndDate,
     string? Notes);
 
+public sealed record SectionStudentDto(
+    Guid StudentId,
+    string StudentNumber,
+    string FirstNameEn,
+    string LastNameEn,
+    string FirstNameAr,
+    string LastNameAr);
+
 internal static class EnrollmentMapping
 {
     public static EnrollmentDto ToDto(this Enrollment enrollment) =>
@@ -45,6 +53,30 @@ public sealed class ListStudentEnrollmentsHandler(IAppDbContext db)
             .ToListAsync(cancellationToken);
 
         return enrollments.Select(EnrollmentMapping.ToDto).ToList();
+    }
+}
+
+public sealed record ListSectionStudentsQuery(Guid ClassSectionId) : IRequest<List<SectionStudentDto>>;
+
+public sealed class ListSectionStudentsHandler(IAppDbContext db)
+    : IRequestHandler<ListSectionStudentsQuery, List<SectionStudentDto>>
+{
+    public async Task<List<SectionStudentDto>> Handle(ListSectionStudentsQuery request, CancellationToken cancellationToken)
+    {
+        var rows = await (
+            from e in db.Enrollments.AsNoTracking()
+            where e.ClassSectionId == request.ClassSectionId && e.Status == EnrollmentStatus.Enrolled
+            join s in db.Students.AsNoTracking() on e.StudentId equals s.Id
+            orderby s.StudentNumber
+            select new SectionStudentDto(
+                s.Id,
+                s.StudentNumber,
+                s.FirstNameEn,
+                s.LastNameEn,
+                s.FirstNameAr,
+                s.LastNameAr)).ToListAsync(cancellationToken);
+
+        return rows;
     }
 }
 

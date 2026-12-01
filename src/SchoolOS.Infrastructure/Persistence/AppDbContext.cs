@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SchoolOS.Application.Common;
+using SchoolOS.Domain.Academics;
 using SchoolOS.Domain.Attendance;
 using SchoolOS.Domain.Audit;
 using SchoolOS.Domain.Staff;
@@ -68,6 +69,20 @@ public sealed class AppDbContext(
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
 
     public DbSet<StaffAttendanceRecord> StaffAttendanceRecords => Set<StaffAttendanceRecord>();
+
+    public DbSet<GradingPolicy> GradingPolicies => Set<GradingPolicy>();
+
+    public DbSet<Assessment> Assessments => Set<Assessment>();
+
+    public DbSet<AssessmentComponent> AssessmentComponents => Set<AssessmentComponent>();
+
+    public DbSet<Grade> Grades => Set<Grade>();
+
+    public DbSet<GradeChange> GradeChanges => Set<GradeChange>();
+
+    public DbSet<TermSubjectResult> TermSubjectResults => Set<TermSubjectResult>();
+
+    public DbSet<ReportCard> ReportCards => Set<ReportCard>();
 
     /// <summary>
     /// Writes one append-only audit entry per tracked change, in the same transaction as the

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SchoolOS.Domain.Academics;
 using SchoolOS.Domain.Attendance;
 using SchoolOS.Domain.Audit;
 using SchoolOS.Domain.Staff;
@@ -55,6 +56,20 @@ public interface IAppDbContext
     DbSet<AttendanceRecord> AttendanceRecords { get; }
 
     DbSet<StaffAttendanceRecord> StaffAttendanceRecords { get; }
+
+    DbSet<GradingPolicy> GradingPolicies { get; }
+
+    DbSet<Assessment> Assessments { get; }
+
+    DbSet<AssessmentComponent> AssessmentComponents { get; }
+
+    DbSet<Grade> Grades { get; }
+
+    DbSet<GradeChange> GradeChanges { get; }
+
+    DbSet<TermSubjectResult> TermSubjectResults { get; }
+
+    DbSet<ReportCard> ReportCards { get; }
 
     Task<int> NextStudentNumberAsync(int year, CancellationToken cancellationToken = default);
 
