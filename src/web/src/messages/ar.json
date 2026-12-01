@@ -21,7 +21,9 @@
     "logout": "تسجيل الخروج",
     "loading": "جارٍ التحميل…",
     "structureSection": "الهيكل المدرسي",
-    "studentsSection": "الطلاب"
+    "studentsSection": "الطلاب",
+    "attendance": "الحضور",
+    "attendanceHint": "سجل الحضور والتصحيحات والملخصات."
   },
   "structure": {
     "nav": {
@@ -155,7 +157,13 @@
       "currencyCode": "رمز العملة",
       "phone": "الهاتف",
       "email": "البريد الإلكتروني",
-      "address": "العنوان"
+      "address": "العنوان",
+      "attendanceMode": "نمط الحضور",
+      "attendanceModeDaily": "يومي",
+      "attendanceModePeriod": "لكل حصة",
+      "attendanceModeBoth": "يومي ولكل حصة",
+      "staffAttendanceEnabled": "تتبع حضور الموظفين",
+      "teacherCorrectionWindowHours": "مهلة تصحيح المعلم (ساعات)"
     },
     "errors": {
       "generic": "تعذّر إتمام العملية. يرجى التحقق من البيانات والمحاولة مجدداً.",
@@ -561,6 +569,63 @@
       "teacher_not_assigned": "الموظف غير مكلف بهذه المادة والشعبة لهذه السنة.",
       "timetable_overlap": "تتعارض هذه الحصة مع حصة أخرى للمعلم أو القاعة أو الشعبة.",
       "term_year_mismatch": "الفصل لا يتبع السنة الدراسية."
+    }
+  },
+  "attendance": {
+    "title": "الحضور",
+    "description": "سجّل الحضور اليومي أو لكل حصة، طبّق التصحيحات، وراجع الملخصات.",
+    "sessions": "الجلسات",
+    "createSession": "إنشاء جلسة",
+    "selectSection": "الشعبة الصفية",
+    "date": "التاريخ",
+    "sessionType": "نوع الجلسة",
+    "daily": "يومي",
+    "period": "حصة",
+    "periodNumber": "رقم الحصة",
+    "subject": "المادة",
+    "teacher": "المعلم",
+    "takeAttendance": "تسجيل الحضور",
+    "records": "السجلات",
+    "submitAttendance": "حفظ الحضور",
+    "student": "الطالب",
+    "status": "الحالة",
+    "present": "حاضر",
+    "absent": "غائب",
+    "late": "متأخر",
+    "excused": "بعذر",
+    "minutesLate": "دقائق التأخر",
+    "reason": "السبب",
+    "note": "ملاحظة",
+    "correctionReason": "سبب التصحيح",
+    "correct": "تصحيح",
+    "correctRecord": "تصحيح السجل",
+    "summary": "ملخص الطالب",
+    "summaryFrom": "من",
+    "summaryTo": "إلى",
+    "loadSummary": "تحميل الملخص",
+    "total": "الإجمالي",
+    "staffAttendance": "حضور الموظفين",
+    "staffAttendanceDisabled": "حضور الموظفين معطل في إعدادات المدرسة.",
+    "saveStaffAttendance": "حفظ حضور الموظفين",
+    "noSessions": "لا توجد جلسات حضور للفلاتر المحددة.",
+    "noRecords": "لا توجد سجلات حضور لهذه الجلسة بعد.",
+    "noStudents": "لا يوجد طلاب مسجلون في هذه الشعبة.",
+    "sessionCreated": "تم إنشاء الجلسة.",
+    "attendanceSaved": "تم حفظ الحضور.",
+    "correctionSaved": "تم حفظ التصحيح.",
+    "staffSaved": "تم حفظ حضور الموظفين.",
+    "errors": {
+      "attendance_mode_disabled": "نمط الحضور هذا معطل في إعدادات المدرسة.",
+      "duplicate_attendance_session": "توجد جلسة حضور لهذا الموعد بالفعل.",
+      "duplicate_attendance_entry": "ظهرت الطالب أكثر من مرة في هذا الإرسال.",
+      "student_not_enrolled": "أحد الطلاب المرسلين غير مسجل في هذه الشعبة.",
+      "attendance_scope_violation": "غير مسموح لك بتسجيل الحضور لهذه الشعبة.",
+      "subject_required": "جلسة الحصة تتطلب مادة.",
+      "correction_not_allowed": "غير مسموح لك بتصحيح هذا السجل.",
+      "correction_window_closed": "انتهت مهلة تصحيح المعلم.",
+      "correction_reason_required": "سبب التصحيح مطلوب عند تغيير الحضور المسجل.",
+      "staff_attendance_disabled": "حضور الموظفين غير مفعل لهذه المدرسة.",
+      "session_locked": "جلسة الحضور مقفلة."
     }
   }
 }

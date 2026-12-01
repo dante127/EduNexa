@@ -16,7 +16,10 @@ public sealed record SchoolSettingsDto(
     string? Address,
     string? LogoPath,
     string? Phone,
-    string? Email);
+    string? Email,
+    string AttendanceMode,
+    bool StaffAttendanceEnabled,
+    int TeacherCorrectionWindowHours);
 
 public sealed record GetSchoolSettingsQuery : IRequest<SchoolSettingsDto>;
 
@@ -40,7 +43,10 @@ public sealed class GetSchoolSettingsHandler(IAppDbContext db)
             school.Address,
             school.LogoPath,
             school.Phone,
-            school.Email);
+            school.Email,
+            school.AttendanceMode,
+            school.StaffAttendanceEnabled,
+            school.TeacherCorrectionWindowHours);
 }
 
 public sealed record UpdateSchoolSettingsCommand(
@@ -52,7 +58,10 @@ public sealed record UpdateSchoolSettingsCommand(
     string? Address,
     string? LogoPath,
     string? Phone,
-    string? Email) : IRequest<SchoolSettingsDto>;
+    string? Email,
+    string AttendanceMode,
+    bool StaffAttendanceEnabled,
+    int TeacherCorrectionWindowHours) : IRequest<SchoolSettingsDto>;
 
 public sealed class UpdateSchoolSettingsValidator : AbstractValidator<UpdateSchoolSettingsCommand>
 {
@@ -68,6 +77,9 @@ public sealed class UpdateSchoolSettingsValidator : AbstractValidator<UpdateScho
         RuleFor(x => x.LogoPath).MaximumLength(300);
         RuleFor(x => x.Phone).MaximumLength(30);
         RuleFor(x => x.Email).MaximumLength(200).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email));
+        RuleFor(x => x.AttendanceMode).Must(mode => mode is "Daily" or "Period" or "Both")
+            .WithMessage("AttendanceMode must be 'Daily', 'Period', or 'Both'.");
+        RuleFor(x => x.TeacherCorrectionWindowHours).InclusiveBetween(1, 720);
     }
 }
 
@@ -87,6 +99,9 @@ public sealed class UpdateSchoolSettingsHandler(IAppDbContext db)
         school.LogoPath = request.LogoPath;
         school.Phone = request.Phone;
         school.Email = request.Email;
+        school.AttendanceMode = request.AttendanceMode;
+        school.StaffAttendanceEnabled = request.StaffAttendanceEnabled;
+        school.TeacherCorrectionWindowHours = request.TeacherCorrectionWindowHours;
 
         await db.SaveChangesAsync(cancellationToken);
         return GetSchoolSettingsHandler.Map(school);

@@ -153,6 +153,215 @@ namespace SchoolOS.Infrastructure.Migrations
                     b.ToTable("user_tokens", "identity");
                 });
 
+            modelBuilder.Entity("SchoolOS.Domain.Attendance.AttendanceRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("AttendanceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("attendance_date");
+
+                    b.Property<Guid>("AttendanceSessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("attendance_session_id");
+
+                    b.Property<DateTimeOffset?>("CorrectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("corrected_at");
+
+                    b.Property<Guid?>("CorrectedByStaffId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("corrected_by_staff_id");
+
+                    b.Property<string>("CorrectionReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("correction_reason");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<int?>("MinutesLate")
+                        .HasColumnType("integer")
+                        .HasColumnName("minutes_late");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("RecordedByStaffId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recorded_by_staff_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_attendance_records");
+
+                    b.HasIndex("CorrectedByStaffId")
+                        .HasDatabaseName("ix_attendance_records_corrected_by_staff_id");
+
+                    b.HasIndex("RecordedByStaffId")
+                        .HasDatabaseName("ix_attendance_records_recorded_by_staff_id");
+
+                    b.HasIndex("AttendanceSessionId", "StudentId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_attendance_records");
+
+                    b.HasIndex("StudentId", "AttendanceDate")
+                        .HasDatabaseName("ix_records_student_date");
+
+                    b.ToTable("attendance_records", "attendance", t =>
+                        {
+                            t.HasCheckConstraint("ck_attendance_records_correction", "(corrected_at IS NULL AND correction_reason IS NULL) OR (corrected_at IS NOT NULL AND correction_reason IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_attendance_records_late", "minutes_late IS NULL OR minutes_late >= 0");
+
+                            t.HasCheckConstraint("ck_attendance_records_status", "status IN ('Present', 'Absent', 'Late', 'Excused')");
+                        });
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Attendance.AttendanceSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("AttendanceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("attendance_date");
+
+                    b.Property<Guid>("ClassSectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("class_section_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset?>("LockedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("locked_at");
+
+                    b.Property<int?>("PeriodNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("period_number");
+
+                    b.Property<string>("SessionType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("session_type");
+
+                    b.Property<Guid?>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<Guid>("TakenByStaffId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("taken_by_staff_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_attendance_sessions");
+
+                    b.HasIndex("AttendanceDate")
+                        .HasDatabaseName("ix_sessions_date");
+
+                    b.HasIndex("SubjectId")
+                        .HasDatabaseName("ix_attendance_sessions_subject_id");
+
+                    b.HasIndex("TakenByStaffId")
+                        .HasDatabaseName("ix_attendance_sessions_taken_by_staff_id");
+
+                    b.HasIndex("ClassSectionId", "AttendanceDate", "SessionType", "PeriodNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ux_attendance_sessions");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("ClassSectionId", "AttendanceDate", "SessionType", "PeriodNumber"), false);
+
+                    b.ToTable("attendance_sessions", "attendance", t =>
+                        {
+                            t.HasCheckConstraint("ck_attendance_sessions_period", "(session_type = 'Daily' AND period_number IS NULL) OR (session_type = 'Period' AND period_number BETWEEN 1 AND 12)");
+
+                            t.HasCheckConstraint("ck_attendance_sessions_type", "session_type IN ('Daily', 'Period')");
+                        });
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Attendance.StaffAttendanceRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("AttendanceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("attendance_date");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid?>("RecordedByStaffId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recorded_by_staff_id");
+
+                    b.Property<Guid>("StaffMemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("staff_member_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_staff_attendance_records");
+
+                    b.HasIndex("RecordedByStaffId")
+                        .HasDatabaseName("ix_staff_attendance_records_recorded_by_staff_id");
+
+                    b.HasIndex("StaffMemberId", "AttendanceDate")
+                        .IsUnique()
+                        .HasDatabaseName("ux_staff_attendance");
+
+                    b.ToTable("staff_attendance_records", "attendance", t =>
+                        {
+                            t.HasCheckConstraint("ck_staff_attendance_status", "status IN ('Present', 'Absent', 'Late', 'Excused')");
+                        });
+                });
+
             modelBuilder.Entity("SchoolOS.Domain.Audit.AuditLogEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -609,6 +818,14 @@ namespace SchoolOS.Infrastructure.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("address");
 
+                    b.Property<string>("AttendanceMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("Daily")
+                        .HasColumnName("attendance_mode");
+
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
                         .HasMaxLength(3)
@@ -648,6 +865,16 @@ namespace SchoolOS.Infrastructure.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("phone");
 
+                    b.Property<bool>("StaffAttendanceEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("staff_attendance_enabled");
+
+                    b.Property<int>("TeacherCorrectionWindowHours")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(48)
+                        .HasColumnName("teacher_correction_window_hours");
+
                     b.Property<string>("Timezone")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -657,16 +884,22 @@ namespace SchoolOS.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_schools");
 
-                    b.ToTable("schools", "structure");
+                    b.ToTable("schools", "structure", t =>
+                        {
+                            t.HasCheckConstraint("ck_schools_attendance_mode", "attendance_mode IN ('Daily', 'Period', 'Both')");
+                        });
 
                     b.HasData(
                         new
                         {
                             Id = new Guid("11111111-1111-1111-1111-111111111111"),
+                            AttendanceMode = "Daily",
                             CurrencyCode = "USD",
                             DefaultLocale = "en",
                             NameAr = "SchoolOS",
                             NameEn = "SchoolOS",
+                            StaffAttendanceEnabled = false,
+                            TeacherCorrectionWindowHours = 48,
                             Timezone = "Asia/Damascus"
                         });
                 });
@@ -1898,6 +2131,16 @@ namespace SchoolOS.Infrastructure.Migrations
                         new
                         {
                             RoleId = new Guid("849289eb-e846-1afd-e808-6d17a8249154"),
+                            PermissionId = new Guid("1edbcc39-4135-d300-c46b-3b9151d3add2")
+                        },
+                        new
+                        {
+                            RoleId = new Guid("849289eb-e846-1afd-e808-6d17a8249154"),
+                            PermissionId = new Guid("8929c905-c3a8-77e2-ffe5-3781d5a3115b")
+                        },
+                        new
+                        {
+                            RoleId = new Guid("849289eb-e846-1afd-e808-6d17a8249154"),
                             PermissionId = new Guid("016c13cf-0261-f7db-fc71-b6fd9b6ff587")
                         },
                         new
@@ -2032,6 +2275,75 @@ namespace SchoolOS.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Attendance.AttendanceRecord", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Attendance.AttendanceSession", null)
+                        .WithMany()
+                        .HasForeignKey("AttendanceSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_attendance_records_attendance_sessions_attendance_session_id");
+
+                    b.HasOne("SchoolOS.Domain.Staff.StaffMember", null)
+                        .WithMany()
+                        .HasForeignKey("CorrectedByStaffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_attendance_records_staff_members_corrected_by_staff_id");
+
+                    b.HasOne("SchoolOS.Domain.Staff.StaffMember", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByStaffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_attendance_records_staff_members_recorded_by_staff_id");
+
+                    b.HasOne("SchoolOS.Domain.Students.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_attendance_records_students_student_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Attendance.AttendanceSession", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Structure.ClassSection", null)
+                        .WithMany()
+                        .HasForeignKey("ClassSectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_attendance_sessions_class_sections_class_section_id");
+
+                    b.HasOne("SchoolOS.Domain.Structure.Subject", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_attendance_sessions_subjects_subject_id");
+
+                    b.HasOne("SchoolOS.Domain.Staff.StaffMember", null)
+                        .WithMany()
+                        .HasForeignKey("TakenByStaffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_attendance_sessions_staff_members_taken_by_staff_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Attendance.StaffAttendanceRecord", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Staff.StaffMember", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByStaffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_staff_attendance_records_staff_members_recorded_by_staff_id");
+
+                    b.HasOne("SchoolOS.Domain.Staff.StaffMember", null)
+                        .WithMany()
+                        .HasForeignKey("StaffMemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_attendance_records_staff_members_staff_member_id");
                 });
 
             modelBuilder.Entity("SchoolOS.Domain.Staff.StaffMember", b =>

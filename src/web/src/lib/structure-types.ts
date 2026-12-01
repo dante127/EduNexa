@@ -59,4 +59,7 @@ export interface SchoolSettings {
   logoPath?: string | null;
   phone?: string | null;
   email?: string | null;
+  attendanceMode: string;
+  staffAttendanceEnabled: boolean;
+  teacherCorrectionWindowHours: number;
 }

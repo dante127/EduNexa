@@ -24,7 +24,10 @@ const settingsSchema = z.object({
   currencyCode: z.string().length(3),
   address: z.string(),
   phone: z.string(),
-  email: z.union([z.string().email(), z.literal("")])
+  email: z.union([z.string().email(), z.literal("")]),
+  attendanceMode: z.enum(["Daily", "Period", "Both"]),
+  staffAttendanceEnabled: z.boolean(),
+  teacherCorrectionWindowHours: z.number().int().min(1).max(720)
 });
 
 type SettingsFormValues = z.infer<typeof settingsSchema>;
@@ -56,7 +59,10 @@ export default function SchoolSettingsPage() {
         currencyCode: settings.currencyCode,
         address: settings.address ?? "",
         phone: settings.phone ?? "",
-        email: settings.email ?? ""
+        email: settings.email ?? "",
+        attendanceMode: settings.attendanceMode as "Daily" | "Period" | "Both",
+        staffAttendanceEnabled: settings.staffAttendanceEnabled,
+        teacherCorrectionWindowHours: settings.teacherCorrectionWindowHours
       });
       setState("ready");
     } catch (error) {
@@ -91,7 +97,10 @@ export default function SchoolSettingsPage() {
         currencyCode: settings.currencyCode,
         address: settings.address ?? "",
         phone: settings.phone ?? "",
-        email: settings.email ?? ""
+        email: settings.email ?? "",
+        attendanceMode: settings.attendanceMode as "Daily" | "Period" | "Both",
+        staffAttendanceEnabled: settings.staffAttendanceEnabled,
+        teacherCorrectionWindowHours: settings.teacherCorrectionWindowHours
       });
       setSaved(true);
     } catch (error) {
@@ -159,6 +168,27 @@ export default function SchoolSettingsPage() {
             {...register("email")}
           />
           <TextField label={t("settings.address")} {...register("address")} />
+
+          <div className="grid grid-cols-2 gap-3">
+            <SelectField label={t("settings.attendanceMode")} {...register("attendanceMode")}>
+              <option value="Daily">{t("settings.attendanceModeDaily")}</option>
+              <option value="Period">{t("settings.attendanceModePeriod")}</option>
+              <option value="Both">{t("settings.attendanceModeBoth")}</option>
+            </SelectField>
+            <TextField
+              label={t("settings.teacherCorrectionWindowHours")}
+              type="number"
+              min={1}
+              max={720}
+              error={errors.teacherCorrectionWindowHours ? t("common.invalidValue") : undefined}
+              {...register("teacherCorrectionWindowHours", { valueAsNumber: true })}
+            />
+          </div>
+
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" {...register("staffAttendanceEnabled")} />
+            {t("settings.staffAttendanceEnabled")}
+          </label>
 
           {serverError ? <ErrorBanner message={serverError} /> : null}
           {saved ? (

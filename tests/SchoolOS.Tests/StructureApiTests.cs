@@ -216,13 +216,19 @@ public sealed class StructureApiTests(SchoolOsAppFactory factory) : IClassFixtur
             address = (string?)null,
             logoPath = (string?)null,
             phone = (string?)null,
-            email = (string?)null
+            email = (string?)null,
+            attendanceMode = "Both",
+            staffAttendanceEnabled = false,
+            teacherCorrectionWindowHours = 48
         });
         Assert.Equal(HttpStatusCode.OK, update.StatusCode);
 
         var getAgain = await client.GetAsync("/api/school-settings");
         var updated = await getAgain.Content.ReadFromJsonAsync<SchoolSettingsPayload>();
         Assert.Equal("Europe/Berlin", updated!.Timezone);
+        Assert.Equal("Both", updated.AttendanceMode);
+        Assert.False(updated.StaffAttendanceEnabled);
+        Assert.Equal(48, updated.TeacherCorrectionWindowHours);
     }
 
     [Fact]
@@ -327,5 +333,11 @@ public sealed class StructureApiTests(SchoolOsAppFactory factory) : IClassFixtur
 
     private sealed record GradeLevelPayload(Guid Id, int Sequence);
 
-    private sealed record SchoolSettingsPayload(Guid Id, string NameEn, string Timezone);
+    private sealed record SchoolSettingsPayload(
+        Guid Id,
+        string NameEn,
+        string Timezone,
+        string AttendanceMode,
+        bool StaffAttendanceEnabled,
+        int TeacherCorrectionWindowHours);
 }

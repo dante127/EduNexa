@@ -21,7 +21,9 @@
     "logout": "Sign out",
     "loading": "Loading…",
     "structureSection": "School structure",
-    "studentsSection": "Students"
+    "studentsSection": "Students",
+    "attendance": "Attendance",
+    "attendanceHint": "Record attendance, corrections, and summaries."
   },
   "structure": {
     "nav": {
@@ -155,7 +157,13 @@
       "currencyCode": "Currency code",
       "phone": "Phone",
       "email": "Email",
-      "address": "Address"
+      "address": "Address",
+      "attendanceMode": "Attendance mode",
+      "attendanceModeDaily": "Daily",
+      "attendanceModePeriod": "Per period",
+      "attendanceModeBoth": "Daily and per period",
+      "staffAttendanceEnabled": "Track staff attendance",
+      "teacherCorrectionWindowHours": "Teacher correction window (hours)"
     },
     "errors": {
       "generic": "The operation could not be completed. Please check the data and try again.",
@@ -561,6 +569,63 @@
       "teacher_not_assigned": "The staff member is not assigned to this subject and section for the academic year.",
       "timetable_overlap": "This slot overlaps an existing slot for the teacher, classroom, or section.",
       "term_year_mismatch": "The term does not belong to the academic year."
+    }
+  },
+  "attendance": {
+    "title": "Attendance",
+    "description": "Record daily or per-period attendance, apply corrections, and review summaries.",
+    "sessions": "Sessions",
+    "createSession": "Create session",
+    "selectSection": "Class section",
+    "date": "Date",
+    "sessionType": "Session type",
+    "daily": "Daily",
+    "period": "Period",
+    "periodNumber": "Period number",
+    "subject": "Subject",
+    "teacher": "Teacher",
+    "takeAttendance": "Take attendance",
+    "records": "Records",
+    "submitAttendance": "Save attendance",
+    "student": "Student",
+    "status": "Status",
+    "present": "Present",
+    "absent": "Absent",
+    "late": "Late",
+    "excused": "Excused",
+    "minutesLate": "Minutes late",
+    "reason": "Reason",
+    "note": "Note",
+    "correctionReason": "Correction reason",
+    "correct": "Correct",
+    "correctRecord": "Correct record",
+    "summary": "Student summary",
+    "summaryFrom": "From",
+    "summaryTo": "To",
+    "loadSummary": "Load summary",
+    "total": "Total",
+    "staffAttendance": "Staff attendance",
+    "staffAttendanceDisabled": "Staff attendance is disabled in school settings.",
+    "saveStaffAttendance": "Save staff attendance",
+    "noSessions": "No attendance sessions found for the selected filter.",
+    "noRecords": "No attendance records submitted for this session yet.",
+    "noStudents": "No enrolled students found for this section.",
+    "sessionCreated": "Session created.",
+    "attendanceSaved": "Attendance saved.",
+    "correctionSaved": "Correction saved.",
+    "staffSaved": "Staff attendance saved.",
+    "errors": {
+      "attendance_mode_disabled": "This attendance mode is disabled in school settings.",
+      "duplicate_attendance_session": "An attendance session already exists for this slot.",
+      "duplicate_attendance_entry": "A student appears more than once in this submission.",
+      "student_not_enrolled": "A submitted student is not enrolled in this section.",
+      "attendance_scope_violation": "You are not allowed to take attendance for this section.",
+      "subject_required": "A period session requires a subject.",
+      "correction_not_allowed": "You are not allowed to correct this record.",
+      "correction_window_closed": "The teacher correction window has closed.",
+      "correction_reason_required": "A reason is required when changing submitted attendance.",
+      "staff_attendance_disabled": "Staff attendance is not enabled for this school.",
+      "session_locked": "The attendance session is locked."
     }
   }
 }

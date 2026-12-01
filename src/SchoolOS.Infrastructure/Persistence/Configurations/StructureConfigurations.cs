@@ -8,7 +8,10 @@ public sealed class SchoolConfiguration : IEntityTypeConfiguration<School>
 {
     public void Configure(EntityTypeBuilder<School> builder)
     {
-        builder.ToTable("schools", AppModuleSchemas.Structure);
+        builder.ToTable("schools", AppModuleSchemas.Structure, table =>
+            table.HasCheckConstraint(
+                "ck_schools_attendance_mode",
+                "attendance_mode IN ('Daily', 'Period', 'Both')"));
         builder.HasKey(school => school.Id);
         builder.Property(school => school.NameEn).HasMaxLength(200).IsRequired();
         builder.Property(school => school.NameAr).HasMaxLength(200).IsRequired();
@@ -19,6 +22,8 @@ public sealed class SchoolConfiguration : IEntityTypeConfiguration<School>
         builder.Property(school => school.LogoPath).HasMaxLength(300);
         builder.Property(school => school.Phone).HasMaxLength(30);
         builder.Property(school => school.Email).HasMaxLength(200);
+        builder.Property(school => school.AttendanceMode).HasMaxLength(10).HasDefaultValue("Daily").IsRequired();
+        builder.Property(school => school.TeacherCorrectionWindowHours).HasDefaultValue(48);
 
         builder.HasData(new School
         {
@@ -27,7 +32,10 @@ public sealed class SchoolConfiguration : IEntityTypeConfiguration<School>
             NameAr = "SchoolOS",
             Timezone = "Asia/Damascus",
             DefaultLocale = "en",
-            CurrencyCode = "USD"
+            CurrencyCode = "USD",
+            AttendanceMode = "Daily",
+            StaffAttendanceEnabled = false,
+            TeacherCorrectionWindowHours = 48
         });
     }
 }

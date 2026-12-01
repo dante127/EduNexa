@@ -47,6 +47,8 @@ public static class SchoolOsPermissions
                 "staff.view",
                 "staff.manage",
                 "structure.view",
+                "attendance.take",
+                "attendance.correct",
                 "grades.approve",
                 "grades.publish",
                 "reports.view"

@@ -10,6 +10,7 @@ export default function DashboardPage() {
   const tStructure = useTranslations("structure");
   const tStudents = useTranslations("students");
   const tStaff = useTranslations("staff");
+  const tAttendance = useTranslations("attendance");
   const router = useRouter();
   const [status, setStatus] = useState<"loading" | "ready">("loading");
   const [me, setMe] = useState<MeResponse | null>(null);
@@ -171,6 +172,19 @@ export default function DashboardPage() {
             className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-800 hover:border-slate-400"
           >
             {tStaff("nav.workload")}
+          </Link>
+        </div>
+      </section>
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+          {tAttendance("title")}
+        </h2>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Link
+            href="/attendance"
+            className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-800 hover:border-slate-400"
+          >
+            {tAttendance("title")}
           </Link>
         </div>
       </section>

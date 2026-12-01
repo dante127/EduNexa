@@ -26,4 +26,13 @@ public sealed class School
     public string? Phone { get; set; }
 
     public string? Email { get; set; }
+
+    /// <summary>Daily, Period, or Both (Q4: both modes supported, school-configured).</summary>
+    public string AttendanceMode { get; set; } = "Daily";
+
+    /// <summary>Whether daily staff attendance is tracked (optional-per-config, Q4).</summary>
+    public bool StaffAttendanceEnabled { get; set; }
+
+    /// <summary>Hours a teacher may correct their own records; admins are exempt.</summary>
+    public int TeacherCorrectionWindowHours { get; set; } = 48;
 }

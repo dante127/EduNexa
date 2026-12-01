@@ -118,7 +118,8 @@ Dependency direction is enforced by `tests/SchoolOS.Tests/ArchitectureTests.cs`.
 | M2 | School structure — years, terms, grades, sections, subjects, classrooms | done |
 | M3 | Students — admissions, enrollment, guardians, documents | done |
 | M4 | Staff — profiles, user linking, assignments, timetable, workload | done |
-| M5–M9 | Attendance, academics, finance, portals, reports | planned |
+| M5 | Attendance — sessions, roster, corrections, summaries, staff attendance | done |
+| M6–M9 | Academics, finance, portals, reports | planned |
 
 See `docs/implementation-plan.md` for the detailed plan and progress log.
 
