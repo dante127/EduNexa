@@ -24,6 +24,7 @@ builder.Services.AddScoped<SchoolOS.Application.Common.IAuditContext, SchoolOS.A
 builder.Services.AddScoped<SchoolOS.Application.Common.IAuditEventWriter, SchoolOS.Infrastructure.Persistence.AuditEventWriter>();
 builder.Services.AddScoped<SchoolOS.Application.Attendance.IAttendanceActor, SchoolOS.Api.ErrorHandling.HttpAttendanceActor>();
 builder.Services.AddScoped<SchoolOS.Application.Academics.IAcademicsActor, SchoolOS.Api.ErrorHandling.HttpAcademicsActor>();
+builder.Services.AddScoped<SchoolOS.Application.Finance.IFinanceActor, SchoolOS.Api.ErrorHandling.HttpFinanceActor>();
 
 // Antiforgery protects the only cookie-authenticated endpoints (refresh, logout). The token
 // is issued by GET /api/auth/csrf and echoed in the X-CSRF-TOKEN header

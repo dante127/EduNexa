@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SchoolOS.Application.Common;
 using SchoolOS.Domain.Academics;
 using SchoolOS.Domain.Attendance;
+using SchoolOS.Domain.Finance;
 using SchoolOS.Domain.Audit;
 using SchoolOS.Domain.Staff;
 using SchoolOS.Domain.Structure;
@@ -84,6 +85,22 @@ public sealed class AppDbContext(
 
     public DbSet<ReportCard> ReportCards => Set<ReportCard>();
 
+    public DbSet<FeeStructure> FeeStructures => Set<FeeStructure>();
+
+    public DbSet<DiscountGrant> DiscountGrants => Set<DiscountGrant>();
+
+    public DbSet<StudentInvoice> StudentInvoices => Set<StudentInvoice>();
+
+    public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
+
+    public DbSet<Installment> Installments => Set<Installment>();
+
+    public DbSet<Payment> Payments => Set<Payment>();
+
+    public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
+
+    public DbSet<Refund> Refunds => Set<Refund>();
+
     /// <summary>
     /// Writes one append-only audit entry per tracked change, in the same transaction as the
     /// change itself (docs/security-plan.md §9). Callers cannot opt out, so a new use case
@@ -130,6 +147,28 @@ public sealed class AppDbContext(
             .SqlQueryRaw<long>("SELECT nextval('staff.employee_number_seq') AS \"Value\"")
             .SingleAsync(cancellationToken);
     }
+
+    public async Task<long> NextInvoiceNumberAsync(int year, CancellationToken cancellationToken = default)
+    {
+        // Same atomic-upsert pattern as student numbers: concurrent issues serialize on the
+        // counter row and never collide on INV-YYYY-NNNNNN (docs/database-design.md §8).
+        var numbers = await Database
+            .SqlQuery<long>($"""
+                INSERT INTO finance.invoice_number_counters (year, last_number)
+                VALUES ({year}, 1)
+                ON CONFLICT (year)
+                DO UPDATE SET last_number = finance.invoice_number_counters.last_number + 1
+                RETURNING last_number AS "Value"
+                """)
+            .ToListAsync(cancellationToken);
+
+        return numbers.Single();
+    }
+
+    public async Task<long> NextPaymentReferenceAsync(CancellationToken cancellationToken = default) =>
+        await Database
+            .SqlQueryRaw<long>("SELECT nextval('finance.payment_reference_seq') AS \"Value\"")
+            .SingleAsync(cancellationToken);
 
     public Task<bool> UserExistsAsync(Guid userId, CancellationToken cancellationToken = default) =>
         Users.AnyAsync(user => user.Id == userId, cancellationToken);

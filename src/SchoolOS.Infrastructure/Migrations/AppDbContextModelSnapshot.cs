@@ -860,6 +860,498 @@ namespace SchoolOS.Infrastructure.Migrations
                     b.ToTable("audit_logs", "audit");
                 });
 
+            modelBuilder.Entity("SchoolOS.Domain.Finance.DiscountGrant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AcademicYearId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("academic_year_id");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<DateOnly?>("EndsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("ends_on");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("starts_on");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("value");
+
+                    b.Property<string>("ValueType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("value_type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_discount_grants");
+
+                    b.HasIndex("AcademicYearId")
+                        .HasDatabaseName("ix_discount_grants_academic_year_id");
+
+                    b.HasIndex("StudentId", "AcademicYearId")
+                        .HasDatabaseName("ix_discounts_student_year");
+
+                    b.ToTable("discount_grants", "finance", t =>
+                        {
+                            t.HasCheckConstraint("ck_discount_grants_kind", "kind IN ('Scholarship', 'Sibling', 'StaffChild', 'Exemption', 'Other')");
+
+                            t.HasCheckConstraint("ck_discount_grants_percent", "(value_type <> 'Percent') OR (value <= 100)");
+
+                            t.HasCheckConstraint("ck_discount_grants_value", "value > 0");
+
+                            t.HasCheckConstraint("ck_discount_grants_value_type", "value_type IN ('Percent', 'Amount')");
+                        });
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Finance.FeeStructure", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AcademicYearId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("academic_year_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("FeeType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("fee_type");
+
+                    b.Property<Guid>("GradeLevelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("grade_level_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fee_structures");
+
+                    b.HasIndex("GradeLevelId")
+                        .HasDatabaseName("ix_fee_structures_grade_level_id");
+
+                    b.HasIndex("AcademicYearId", "GradeLevelId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ux_fee_structures");
+
+                    b.ToTable("fee_structures", "finance", t =>
+                        {
+                            t.HasCheckConstraint("ck_fee_structures_amount", "amount > 0");
+                        });
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Finance.Installment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudentInvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_invoice_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_installments");
+
+                    b.HasIndex("StudentInvoiceId", "Sequence")
+                        .IsUnique()
+                        .HasDatabaseName("ux_installments");
+
+                    b.ToTable("installments", "finance", t =>
+                        {
+                            t.HasCheckConstraint("ck_installments_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_installments_status", "status IN ('Pending', 'PartiallyPaid', 'Paid')");
+                        });
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Finance.InvoiceLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("description");
+
+                    b.Property<Guid?>("DiscountGrantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("discount_grant_id");
+
+                    b.Property<Guid?>("SourceFeeStructureId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_fee_structure_id");
+
+                    b.Property<Guid>("StudentInvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_invoice_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_invoice_lines");
+
+                    b.HasIndex("DiscountGrantId")
+                        .HasDatabaseName("ix_invoice_lines_discount_grant_id");
+
+                    b.HasIndex("SourceFeeStructureId")
+                        .HasDatabaseName("ix_invoice_lines_source_fee_structure_id");
+
+                    b.HasIndex("StudentInvoiceId")
+                        .HasDatabaseName("ix_invoice_lines_invoice");
+
+                    b.ToTable("invoice_lines", "finance");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Finance.Payment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("method");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("ReceivedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("received_by_user_id");
+
+                    b.Property<DateOnly>("ReceivedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("received_date");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("reference");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("void_reason");
+
+                    b.Property<DateTimeOffset?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voided_at");
+
+                    b.Property<Guid?>("VoidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("voided_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payments");
+
+                    b.HasIndex("ReceivedDate")
+                        .HasDatabaseName("ix_payments_date");
+
+                    b.HasIndex("Reference")
+                        .IsUnique()
+                        .HasDatabaseName("ux_payments_reference");
+
+                    b.HasIndex("StudentId", "ReceivedDate")
+                        .HasDatabaseName("ix_payments_student_date");
+
+                    b.ToTable("payments", "finance", t =>
+                        {
+                            t.HasCheckConstraint("ck_payments_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_payments_method", "method IN ('Cash', 'BankTransfer', 'Cheque', 'Card', 'Other')");
+
+                            t.HasCheckConstraint("ck_payments_status", "status IN ('Posted', 'Voided')");
+
+                            t.HasCheckConstraint("ck_payments_void", "(status <> 'Voided') OR (void_reason IS NOT NULL AND voided_by_user_id IS NOT NULL AND voided_at IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Finance.PaymentAllocation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("InstallmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("installment_id");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_id");
+
+                    b.Property<Guid>("StudentInvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_invoice_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payment_allocations");
+
+                    b.HasIndex("InstallmentId")
+                        .HasDatabaseName("ix_payment_allocations_installment_id");
+
+                    b.HasIndex("StudentInvoiceId")
+                        .HasDatabaseName("ix_allocations_invoice");
+
+                    b.HasIndex("PaymentId", "StudentInvoiceId", "InstallmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_allocations");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("PaymentId", "StudentInvoiceId", "InstallmentId"), false);
+
+                    b.ToTable("payment_allocations", "finance", t =>
+                        {
+                            t.HasCheckConstraint("ck_allocations_amount", "amount > 0");
+                        });
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Finance.Refund", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("method");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("RefundedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("refunded_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_refunds");
+
+                    b.HasIndex("PaymentId")
+                        .HasDatabaseName("ix_refunds_payment");
+
+                    b.ToTable("refunds", "finance", t =>
+                        {
+                            t.HasCheckConstraint("ck_refunds_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_refunds_method", "method IN ('Cash', 'BankTransfer', 'Cheque', 'Card', 'Other')");
+                        });
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Finance.StudentInvoice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AcademicYearId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("academic_year_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<DateOnly>("IssueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("issue_date");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("void_reason");
+
+                    b.Property<DateTimeOffset?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voided_at");
+
+                    b.Property<Guid?>("VoidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("voided_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_student_invoices");
+
+                    b.HasIndex("AcademicYearId")
+                        .HasDatabaseName("ix_student_invoices_academic_year_id");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ux_invoices_number");
+
+                    b.HasIndex("Status", "DueDate")
+                        .HasDatabaseName("ix_invoices_status_due");
+
+                    b.HasIndex("StudentId", "Status")
+                        .HasDatabaseName("ix_invoices_student_status");
+
+                    b.ToTable("student_invoices", "finance", t =>
+                        {
+                            t.HasCheckConstraint("ck_invoices_status", "status IN ('Draft', 'Issued', 'PartiallyPaid', 'Paid', 'Void')");
+
+                            t.HasCheckConstraint("ck_invoices_void", "(status <> 'Void') OR (void_reason IS NOT NULL AND voided_by_user_id IS NOT NULL AND voided_at IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("SchoolOS.Domain.Staff.StaffMember", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2900,6 +3392,132 @@ namespace SchoolOS.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_staff_attendance_records_staff_members_staff_member_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Finance.DiscountGrant", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Structure.AcademicYear", null)
+                        .WithMany()
+                        .HasForeignKey("AcademicYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_discount_grants_academic_years_academic_year_id");
+
+                    b.HasOne("SchoolOS.Domain.Students.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_discount_grants_students_student_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Finance.FeeStructure", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Structure.AcademicYear", null)
+                        .WithMany()
+                        .HasForeignKey("AcademicYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fee_structures_academic_years_academic_year_id");
+
+                    b.HasOne("SchoolOS.Domain.Structure.GradeLevel", null)
+                        .WithMany()
+                        .HasForeignKey("GradeLevelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fee_structures_grade_levels_grade_level_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Finance.Installment", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Finance.StudentInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("StudentInvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_installments_student_invoices_student_invoice_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Finance.InvoiceLine", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Finance.DiscountGrant", null)
+                        .WithMany()
+                        .HasForeignKey("DiscountGrantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_invoice_lines_discount_grants_discount_grant_id");
+
+                    b.HasOne("SchoolOS.Domain.Finance.FeeStructure", null)
+                        .WithMany()
+                        .HasForeignKey("SourceFeeStructureId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_invoice_lines_fee_structures_source_fee_structure_id");
+
+                    b.HasOne("SchoolOS.Domain.Finance.StudentInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("StudentInvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_invoice_lines_student_invoices_student_invoice_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Finance.Payment", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Students.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payments_students_student_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Finance.PaymentAllocation", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Finance.Installment", null)
+                        .WithMany()
+                        .HasForeignKey("InstallmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_payment_allocations_installments_installment_id");
+
+                    b.HasOne("SchoolOS.Domain.Finance.Payment", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payment_allocations_payments_payment_id");
+
+                    b.HasOne("SchoolOS.Domain.Finance.StudentInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("StudentInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payment_allocations_student_invoices_student_invoice_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Finance.Refund", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Finance.Payment", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_refunds_payments_payment_id");
+                });
+
+            modelBuilder.Entity("SchoolOS.Domain.Finance.StudentInvoice", b =>
+                {
+                    b.HasOne("SchoolOS.Domain.Structure.AcademicYear", null)
+                        .WithMany()
+                        .HasForeignKey("AcademicYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_student_invoices_academic_years_academic_year_id");
+
+                    b.HasOne("SchoolOS.Domain.Students.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_student_invoices_students_student_id");
                 });
 
             modelBuilder.Entity("SchoolOS.Domain.Staff.StaffMember", b =>

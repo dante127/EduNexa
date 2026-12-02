@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SchoolOS.Domain.Academics;
 using SchoolOS.Domain.Attendance;
+using SchoolOS.Domain.Finance;
 using SchoolOS.Domain.Audit;
 using SchoolOS.Domain.Staff;
 using SchoolOS.Domain.Structure;
@@ -71,9 +72,29 @@ public interface IAppDbContext
 
     DbSet<ReportCard> ReportCards { get; }
 
+    DbSet<FeeStructure> FeeStructures { get; }
+
+    DbSet<DiscountGrant> DiscountGrants { get; }
+
+    DbSet<StudentInvoice> StudentInvoices { get; }
+
+    DbSet<InvoiceLine> InvoiceLines { get; }
+
+    DbSet<Installment> Installments { get; }
+
+    DbSet<Payment> Payments { get; }
+
+    DbSet<PaymentAllocation> PaymentAllocations { get; }
+
+    DbSet<Refund> Refunds { get; }
+
     Task<int> NextStudentNumberAsync(int year, CancellationToken cancellationToken = default);
 
     Task<long> NextEmployeeNumberAsync(CancellationToken cancellationToken = default);
+
+    Task<long> NextInvoiceNumberAsync(int year, CancellationToken cancellationToken = default);
+
+    Task<long> NextPaymentReferenceAsync(CancellationToken cancellationToken = default);
 
     Task<bool> UserExistsAsync(Guid userId, CancellationToken cancellationToken = default);
 
