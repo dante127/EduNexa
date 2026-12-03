@@ -121,7 +121,8 @@ Dependency direction is enforced by `tests/SchoolOS.Tests/ArchitectureTests.cs`.
 | M5 | Attendance — sessions, roster, corrections, summaries, staff attendance | done |
 | M6 | Academics — policies, assessments, grade workflow, report cards | done |
 | M7 | Finance — fee structures, invoices, payments, refunds, balances | done |
-| M8–M9 | Portals & communication, reports | planned |
+| M8 | Portals & communication — parent/student portal, announcements, homework, notifications, outbox | done |
+| M9 | Reports & production readiness | planned |
 
 See `docs/implementation-plan.md` for the detailed plan and progress log.
 

@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SchoolOS.Application.Common;
+using SchoolOS.Application.Communication;
+using SchoolOS.Infrastructure.Email;
 using SchoolOS.Infrastructure.Identity;
 using SchoolOS.Infrastructure.Persistence;
 using SchoolOS.Infrastructure.Storage;
@@ -41,6 +43,22 @@ public static class DependencyInjection
         });
 
         services.AddSingleton<IFileStorage, LocalFileStorage>();
+
+        services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.SectionName));
+
+        // Transport choice is configuration-only (Q5): Smtp in real deployments, FileCatcher in
+        // development so an acceptance run can inspect the delivered message on disk.
+        var emailMode = configuration[$"{EmailOptions.SectionName}:Mode"] ?? "FileCatcher";
+        if (string.Equals(emailMode, "Smtp", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddScoped<IEmailSender, SmtpEmailSender>();
+        }
+        else
+        {
+            services.AddScoped<IEmailSender, FileCatcherEmailSender>();
+        }
+
+        services.AddHostedService<OutboxDispatcherService>();
 
         services.Configure<JwtOptions>(options =>
         {

@@ -13,6 +13,8 @@ export default function DashboardPage() {
   const tAttendance = useTranslations("attendance");
   const tAcademics = useTranslations("academics");
   const tFinance = useTranslations("finance");
+  const tPortal = useTranslations("portal");
+  const tCommunication = useTranslations("communication");
   const router = useRouter();
   const [status, setStatus] = useState<"loading" | "ready">("loading");
   const [me, setMe] = useState<MeResponse | null>(null);
@@ -215,6 +217,34 @@ export default function DashboardPage() {
             className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-800 hover:border-slate-400"
           >
             {tFinance("title")}
+          </Link>
+        </div>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+          {tCommunication("title")}
+        </h2>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Link
+            href="/communication"
+            className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-800 hover:border-slate-400"
+          >
+            {tCommunication("tabs.announcements")}
+          </Link>
+        </div>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+          {tPortal("title")}
+        </h2>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Link
+            href="/portal"
+            className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-800 hover:border-slate-400"
+          >
+            {tPortal("title")}
           </Link>
         </div>
       </section>

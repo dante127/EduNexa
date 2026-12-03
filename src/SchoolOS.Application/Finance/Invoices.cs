@@ -387,6 +387,24 @@ public sealed class GenerateInvoicesHandler(IAppDbContext db)
 
             await db.SaveChangesAsync(ct);
 
+            // Invoice-issued notices are enqueued in the same transaction (Q5); the outbox
+            // dispatcher delivers them, so a mail outage never rolls back the invoice batch.
+            foreach (var invoice in created)
+            {
+                await Communication.NotificationDispatch.NotifyStudentGuardiansAsync(
+                    db,
+                    invoice.StudentId,
+                    Domain.Communication.NotificationKind.InvoiceIssued,
+                    "New invoice issued",
+                    "تم إصدار فاتورة جديدة",
+                    $"Invoice {invoice.Number} is due on {invoice.DueDate:yyyy-MM-dd}.",
+                    $"الفاتورة {invoice.Number} مستحقة بتاريخ {invoice.DueDate:yyyy-MM-dd}.",
+                    "/portal/finance",
+                    ct);
+            }
+
+            await db.SaveChangesAsync(ct);
+
             return await InvoiceLoader.LoadAsync(db, created, ct);
         }, cancellationToken);
     }

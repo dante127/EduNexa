@@ -126,8 +126,24 @@ public sealed class PublishAssessmentHandler(IAppDbContext db, IAcademicsActor a
             assessment.Status = AssessmentStatus.Published;
             await db.SaveChangesAsync(ct);
 
-            await AcademicsPublishing.MaterializeTermResultsAsync(
+            var publishedCards = await AcademicsPublishing.MaterializeTermResultsAsync(
                 db, assessment.AcademicTermId, assessment.ClassSectionId, actor.UserId ?? Guid.Empty, now, ct);
+
+            // Notify families only when a new report card version is actually published — a
+            // recomputation that produces no new card must not send duplicate grade alerts.
+            foreach (var card in publishedCards)
+            {
+                await Communication.NotificationDispatch.NotifyStudentGuardiansAsync(
+                    db,
+                    card.StudentId,
+                    Domain.Communication.NotificationKind.GradePublished,
+                    "Grades published",
+                    "تم نشر العلامات",
+                    $"A report card is now available (average {card.OverallAverage:0.##}).",
+                    $"كشف العلامات متاح الآن (المعدل {card.OverallAverage:0.##}).",
+                    "/portal/grades",
+                    ct);
+            }
 
             await db.SaveChangesAsync(ct);
             return assessment.ToDto(components.OrderBy(c => c.Sequence).Select(c => c.ToDto()).ToList());

@@ -6,7 +6,12 @@ namespace SchoolOS.Application.Academics;
 
 internal static class AcademicsPublishing
 {
-    public static async Task MaterializeTermResultsAsync(
+    /// <summary>
+    /// Recomputes term results and materializes report cards. Returns the report cards created
+    /// in this pass so the caller can notify families only on the first publication, not on
+    /// every recomputation.
+    /// </summary>
+    public static async Task<List<ReportCard>> MaterializeTermResultsAsync(
         IAppDbContext db,
         Guid academicTermId,
         Guid classSectionId,
@@ -28,7 +33,7 @@ internal static class AcademicsPublishing
             .ToListAsync(cancellationToken);
 
         if (studentIds.Count == 0)
-            return;
+            return [];
 
         var gradeLevelId = section.GradeLevelId;
         var policy = await db.GradingPolicies.AsNoTracking()
@@ -48,7 +53,7 @@ internal static class AcademicsPublishing
 
         var assessmentsBySubject = publishedAssessments.GroupBy(a => a.SubjectId).ToList();
         if (assessmentsBySubject.Count == 0)
-            return;
+            return [];
 
         var assessmentIds = publishedAssessments.Select(a => a.Id).ToList();
         var components = await db.AssessmentComponents.AsNoTracking()
@@ -146,10 +151,11 @@ internal static class AcademicsPublishing
         if (newResults.Count > 0)
             await db.SaveChangesAsync(cancellationToken);
 
-        await MaterializeReportCardsAsync(db, academicTermId, classSectionId, studentIds, publishedByUserId, now, cancellationToken, newResults);
+        return await MaterializeReportCardsAsync(
+            db, academicTermId, classSectionId, studentIds, publishedByUserId, now, cancellationToken, newResults);
     }
 
-    private static async Task MaterializeReportCardsAsync(
+    private static async Task<List<ReportCard>> MaterializeReportCardsAsync(
         IAppDbContext db,
         Guid academicTermId,
         Guid classSectionId,
@@ -168,7 +174,9 @@ internal static class AcademicsPublishing
             .ToListAsync(cancellationToken);
 
         if (subjectIds.Count == 0)
-            return;
+            return [];
+
+        var publishedCards = new List<ReportCard>();
 
         foreach (var studentId in studentIds)
         {
@@ -200,7 +208,7 @@ internal static class AcademicsPublishing
                 .Where(r => r.StudentId == studentId && r.AcademicTermId == academicTermId)
                 .MaxAsync(r => (int?)r.Version, cancellationToken) ?? 0;
 
-            db.ReportCards.Add(new ReportCard
+            var card = new ReportCard
             {
                 Id = Guid.NewGuid(),
                 StudentId = studentId,
@@ -209,8 +217,12 @@ internal static class AcademicsPublishing
                 Version = existingMaxVersion + 1,
                 PublishedAt = now,
                 PublishedByUserId = publishedByUserId
-            });
+            };
+            db.ReportCards.Add(card);
+            publishedCards.Add(card);
         }
+
+        return publishedCards;
     }
 
     private static decimal Round(decimal value, int decimals, RoundingMode mode)

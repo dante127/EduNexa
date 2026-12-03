@@ -6,6 +6,8 @@ using SchoolOS.Domain.Academics;
 using SchoolOS.Domain.Attendance;
 using SchoolOS.Domain.Finance;
 using SchoolOS.Domain.Audit;
+using SchoolOS.Domain.Communication;
+using SchoolOS.Domain.Learning;
 using SchoolOS.Domain.Staff;
 using SchoolOS.Domain.Structure;
 using SchoolOS.Domain.Students;
@@ -100,6 +102,18 @@ public sealed class AppDbContext(
     public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
 
     public DbSet<Refund> Refunds => Set<Refund>();
+
+    public DbSet<HomeworkAssignment> HomeworkAssignments => Set<HomeworkAssignment>();
+
+    public DbSet<HomeworkSubmission> HomeworkSubmissions => Set<HomeworkSubmission>();
+
+    public DbSet<Announcement> Announcements => Set<Announcement>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
+
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     /// <summary>
     /// Writes one append-only audit entry per tracked change, in the same transaction as the

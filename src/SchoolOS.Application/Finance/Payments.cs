@@ -277,6 +277,20 @@ public sealed class PostPaymentHandler(IAppDbContext db, IFinanceActor actor)
             await db.SaveChangesAsync(ct);
             await InvoiceStatusUpdater.RefreshAsync(db, invoiceIds, ct);
 
+            // Receipt notice for the family; enqueued in-transaction, delivered by the outbox.
+            await Communication.NotificationDispatch.NotifyStudentGuardiansAsync(
+                db,
+                payment.StudentId,
+                Domain.Communication.NotificationKind.PaymentReceived,
+                "Payment received",
+                "تم استلام دفعة",
+                $"Payment {payment.Reference} of {payment.Amount:0.##} was received.",
+                $"تم استلام الدفعة {payment.Reference} بمبلغ {payment.Amount:0.##}.",
+                "/portal/finance",
+                ct);
+
+            await db.SaveChangesAsync(ct);
+
             var dtos = await PaymentLoader.LoadAsync(db, [payment], ct);
             return dtos.Single();
         }, cancellationToken);

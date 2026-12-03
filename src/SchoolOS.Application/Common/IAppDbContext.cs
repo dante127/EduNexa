@@ -3,6 +3,8 @@ using SchoolOS.Domain.Academics;
 using SchoolOS.Domain.Attendance;
 using SchoolOS.Domain.Finance;
 using SchoolOS.Domain.Audit;
+using SchoolOS.Domain.Communication;
+using SchoolOS.Domain.Learning;
 using SchoolOS.Domain.Staff;
 using SchoolOS.Domain.Structure;
 using SchoolOS.Domain.Students;
@@ -87,6 +89,18 @@ public interface IAppDbContext
     DbSet<PaymentAllocation> PaymentAllocations { get; }
 
     DbSet<Refund> Refunds { get; }
+
+    DbSet<HomeworkAssignment> HomeworkAssignments { get; }
+
+    DbSet<HomeworkSubmission> HomeworkSubmissions { get; }
+
+    DbSet<Announcement> Announcements { get; }
+
+    DbSet<Notification> Notifications { get; }
+
+    DbSet<NotificationPreference> NotificationPreferences { get; }
+
+    DbSet<OutboxMessage> OutboxMessages { get; }
 
     Task<int> NextStudentNumberAsync(int year, CancellationToken cancellationToken = default);
 

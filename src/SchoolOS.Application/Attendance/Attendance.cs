@@ -272,6 +272,7 @@ public sealed class SubmitAttendanceHandler(IAppDbContext db, IAttendanceActor a
             }
         }
 
+        var newlyAbsent = new List<Guid>();
         foreach (var entry in request.Entries)
         {
             var record = existing.SingleOrDefault(candidate => candidate.StudentId == entry.StudentId);
@@ -290,6 +291,12 @@ public sealed class SubmitAttendanceHandler(IAppDbContext db, IAttendanceActor a
                     RecordedByStaffId = session.TakenByStaffId,
                     CreatedAt = now
                 });
+
+                // Notify only on the first absence for the day; corrections must not re-notify.
+                if (entry.Status == "Absent")
+                {
+                    newlyAbsent.Add(entry.StudentId);
+                }
             }
             else
             {
@@ -301,6 +308,22 @@ public sealed class SubmitAttendanceHandler(IAppDbContext db, IAttendanceActor a
                 record.CorrectedByStaffId = session.TakenByStaffId;
                 record.CorrectionReason = entry.CorrectionReason ?? "Resubmitted by session owner";
             }
+        }
+
+        // In-app + outbox rows are written in the same transaction; delivery is deferred to the
+        // dispatcher so an SMTP outage can never fail attendance submission (Q5).
+        foreach (var studentId in newlyAbsent.Distinct())
+        {
+            await Communication.NotificationDispatch.NotifyStudentGuardiansAsync(
+                db,
+                studentId,
+                Domain.Communication.NotificationKind.Absence,
+                "Absence recorded",
+                "تم تسجيل غياب",
+                $"An absence was recorded for {session.AttendanceDate:yyyy-MM-dd}.",
+                $"تم تسجيل غياب بتاريخ {session.AttendanceDate:yyyy-MM-dd}.",
+                "/portal/attendance",
+                cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);

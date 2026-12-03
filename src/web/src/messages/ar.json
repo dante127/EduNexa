@@ -1,6 +1,9 @@
 {
   "common": {
-    "appName": "SchoolOS"
+    "appName": "SchoolOS",
+    "loading": "جارٍ التحميل…",
+    "save": "حفظ",
+    "cancel": "إلغاء"
   },
   "login": {
     "title": "تسجيل الدخول",
@@ -910,6 +913,232 @@
       "discount_already_approved": "تم اعتماد هذا الخصم بالفعل.",
       "generic": "تعذّر إتمام العملية. تحقق من البيانات وحاول مجددًا.",
       "serverError": "حدث خطأ في الخادم. حاول مرة أخرى."
+    }
+  },
+  "portal": {
+    "title": "بوابة الأهل",
+    "description": "الحضور والعلامات والجدول والواجبات والرسوم والإعلانات لأبنائكم.",
+    "noChildren": "لا يوجد أبناء مرتبطون بهذا الحساب بعد. راجعوا إدارة المدرسة إذا كان في خطأ.",
+    "unreadCount": "{count, plural, =0 {لا إشعارات غير مقروءة} one {إشعار واحد غير مقروء} two {إشعاران غير مقروءين} few {# إشعارات غير مقروءة} many {# إشعاراً غير مقروء} other {# إشعار غير مقروء}}",
+    "markAllRead": "تعليم الكل كمقروء",
+    "child": "الابن/الابنة",
+    "studentNumber": "رقم الطالب",
+    "tabs": {
+      "overview": "نظرة عامة",
+      "attendance": "الحضور",
+      "grades": "العلامات",
+      "timetable": "الجدول",
+      "homework": "الواجبات",
+      "finance": "الرسوم",
+      "announcements": "الإعلانات"
+    },
+    "common": {
+      "loading": "جارٍ التحميل…",
+      "error": "صار خطأ أثناء تحميل البوابة. حاولوا مرة ثانية."
+    },
+    "summary": {
+      "attendance": "الحضور",
+      "absences": "{count, plural, =0 {لا غياب} one {غياب يوم واحد} two {غياب يومين} few {# أيام غياب} many {# يوم غياب} other {# يوم غياب}}",
+      "balance": "الرصيد المستحق",
+      "credit": "رصيد دائن: {amount}",
+      "homework": "واجبات معلّقة",
+      "pending": "مستحقة أو ناقصة"
+    },
+    "attendance": {
+      "present": "حاضر",
+      "absent": "غائب",
+      "late": "متأخر",
+      "excused": "بعذر",
+      "date": "التاريخ",
+      "status": "الحالة",
+      "reason": "السبب",
+      "empty": "لا توجد سجلات حضور في هذه الفترة.",
+      "statuses": {
+        "Present": "حاضر",
+        "Absent": "غائب",
+        "Late": "متأخر",
+        "Excused": "بعذر"
+      }
+    },
+    "grades": {
+      "empty": "لا توجد نتائج منشورة بعد. تظهر العلامات هنا بعد نشرها من المدرسة.",
+      "average": "المعدل",
+      "subject": "المبحث",
+      "outcome": "النتيجة",
+      "outcomes": {
+        "Pass": "ناجح",
+        "Fail": "راسب"
+      }
+    },
+    "timetable": {
+      "empty": "لم يُنشر جدول لهذه الشعبة بعد.",
+      "day": "اليوم",
+      "time": "الوقت",
+      "subject": "المبحث",
+      "teacher": "المعلم",
+      "room": "القاعة"
+    },
+    "homework": {
+      "empty": "لا توجد واجبات حالياً.",
+      "due": "التسليم",
+      "feedback": "ملاحظات المعلم",
+      "score": "الدرجة",
+      "statuses": {
+        "Pending": "لم يُسلَّم",
+        "Submitted": "تم التسليم",
+        "Late": "متأخر",
+        "Missing": "ناقص",
+        "Graded": "مُصحَّح"
+      }
+    },
+    "finance": {
+      "charged": "المحتسب",
+      "discounts": "الخصومات",
+      "paid": "المدفوع",
+      "balance": "الرصيد",
+      "invoices": "الفواتير",
+      "number": "الرقم",
+      "dueDate": "تاريخ الاستحقاق",
+      "total": "الإجمالي",
+      "status": "الحالة",
+      "empty": "لم تُصدر فواتير بعد.",
+      "payments": "الدفعات",
+      "reference": "المرجع",
+      "receivedDate": "تاريخ الاستلام",
+      "amount": "المبلغ",
+      "method": "الطريقة",
+      "noPayments": "لا توجد دفعات مسجلة بعد.",
+      "statuses": {
+        "Draft": "مسودة",
+        "Issued": "صادرة",
+        "PartiallyPaid": "مدفوعة جزئياً",
+        "Paid": "مدفوعة",
+        "Void": "ملغاة"
+      },
+      "methods": {
+        "Cash": "نقداً",
+        "BankTransfer": "حوالة بنكية",
+        "Cheque": "شيك",
+        "Card": "بطاقة",
+        "Other": "أخرى"
+      }
+    },
+    "notifications": {
+      "title": "الإشعارات",
+      "empty": "لا توجد إشعارات بعد.",
+      "markRead": "تعليم كمقروء"
+    },
+    "announcements": {
+      "title": "إعلانات المدرسة",
+      "empty": "لا توجد إعلانات حالياً."
+    },
+    "preferences": {
+      "title": "تفضيلات الإشعارات",
+      "email": "أرسلوا لي إشعارات بالبريد الإلكتروني",
+      "inApp": "إظهار الإشعارات داخل التطبيق",
+      "absence": "تنبيهات الغياب",
+      "grades": "تنبيهات نشر العلامات",
+      "finance": "تنبيهات الرسوم والدفعات",
+      "announcements": "تنبيهات الإعلانات",
+      "save": "حفظ التفضيلات",
+      "language": "لغة البريد الإلكتروني",
+      "languages": {
+        "en": "الإنجليزية",
+        "ar": "العربية"
+      }
+    },
+    "errors": {
+      "generic": "ما قدرنا نكمل العملية. راجعوا البيانات وحاولوا مرة ثانية.",
+      "serverError": "صار خطأ في الخادم. حاولوا مرة ثانية.",
+      "not_found": "هذا السجل لم يعد متاحاً.",
+      "validation_failed": "في حقول بحاجة لمراجعة.",
+      "forbidden": "ما عندكم صلاحية لهذا الإجراء."
+    }
+  },
+  "communication": {
+    "title": "التواصل",
+    "description": "الإعلانات والواجبات وتسليم الإشعارات.",
+    "tabs": {
+      "announcements": "الإعلانات",
+      "homework": "الواجبات",
+      "outbox": "صندوق الإرسال"
+    },
+    "status": {
+      "published": "منشور",
+      "draft": "مسودة"
+    },
+    "audiences": {
+      "All": "الجميع",
+      "Staff": "الكادر",
+      "Parents": "الأهل",
+      "Students": "الطلاب"
+    },
+    "announcements": {
+      "create": "إعلان جديد",
+      "empty": "لا توجد إعلانات بعد.",
+      "audience": "الجمهور",
+      "titleEn": "العنوان (إنجليزي)",
+      "titleAr": "العنوان (عربي)",
+      "bodyEn": "النص (إنجليزي)",
+      "bodyAr": "النص (عربي)",
+      "grade": "الصف",
+      "allGrades": "كل الصفوف",
+      "section": "الشعبة",
+      "allSections": "كل الشعب",
+      "expiresAt": "ينتهي في",
+      "publishNow": "نشر فوري",
+      "publish": "نشر"
+    },
+    "homework": {
+      "create": "واجب جديد",
+      "empty": "لا توجد واجبات بعد.",
+      "title": "العنوان",
+      "due": "تاريخ التسليم",
+      "submissions": "المسلَّم",
+      "state": "الحالة",
+      "publish": "نشر",
+      "grade": "التسليمات",
+      "gradeTitle": "التسليمات — {title}",
+      "section": "الشعبة",
+      "subject": "المبحث",
+      "term": "الفصل",
+      "titleEn": "العنوان (إنجليزي)",
+      "titleAr": "العنوان (عربي)",
+      "instructionsEn": "التعليمات (إنجليزي)",
+      "instructionsAr": "التعليمات (عربي)",
+      "assignedOn": "تاريخ الطرح",
+      "publishNow": "نشر فوري",
+      "feedback": "ملاحظات",
+      "score": "الدرجة",
+      "statuses": {
+        "Submitted": "تم التسليم",
+        "Late": "متأخر",
+        "Missing": "ناقص",
+        "Graded": "مُصحَّح"
+      }
+    },
+    "outbox": {
+      "dispatchNow": "إرسال الآن",
+      "empty": "صندوق الإرسال فارغ.",
+      "subject": "الموضوع",
+      "status": "الحالة",
+      "attempts": "المحاولات",
+      "created": "أُنشئ",
+      "retry": "إعادة المحاولة",
+      "statuses": {
+        "Pending": "بالانتظار",
+        "Processing": "قيد المعالجة",
+        "Sent": "أُرسل",
+        "Failed": "فشل",
+        "DeadLettered": "مُستبعد"
+      }
+    },
+    "errors": {
+      "generic": "ما قدرنا نكمل العملية. راجعوا البيانات وحاولوا مرة ثانية.",
+      "serverError": "صار خطأ في الخادم. حاولوا مرة ثانية.",
+      "not_found": "هذا السجل لم يعد متاحاً.",
+      "validation_failed": "في حقول بحاجة لمراجعة.",
+      "forbidden": "ما عندكم صلاحية لهذا الإجراء."
     }
   }
 }

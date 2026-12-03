@@ -20,6 +20,10 @@ public sealed class SchoolOsAppFactory : WebApplicationFactory<Program>, IAsyncL
 
     private string? _storageRoot;
 
+    /// <summary>Temp storage root used by the host (uploads, uploaded documents, caught emails).</summary>
+    internal string StorageRoot => _storageRoot
+        ?? throw new InvalidOperationException("The factory has not been initialized.");
+
     private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("postgres:17")
         .WithDatabase("schoolos_tests")
         .WithUsername("schoolos")
@@ -35,8 +39,13 @@ public sealed class SchoolOsAppFactory : WebApplicationFactory<Program>, IAsyncL
         Environment.SetEnvironmentVariable("Jwt__SigningKey", TestSigningKey);
         Environment.SetEnvironmentVariable("RateLimiting__Auth__PermitLimit", "10000");
         Environment.SetEnvironmentVariable("Seed__DevAdmin__Enabled", "false");
+        // The background pump would race tests for outbox rows; tests dispatch explicitly.
+        Environment.SetEnvironmentVariable("Outbox__DispatcherEnabled", "false");
         _storageRoot = Path.Combine(Path.GetTempPath(), $"schoolos-tests-storage-{Guid.NewGuid():N}$");
         Environment.SetEnvironmentVariable("Storage__Root", _storageRoot);
+        Environment.SetEnvironmentVariable(
+            "Email__CatcherDirectory",
+            Path.Combine(_storageRoot, "emails"));
 
         using var scope = Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -53,6 +62,8 @@ public sealed class SchoolOsAppFactory : WebApplicationFactory<Program>, IAsyncL
         Environment.SetEnvironmentVariable("RateLimiting__Auth__PermitLimit", null);
         Environment.SetEnvironmentVariable("Seed__DevAdmin__Enabled", null);
         Environment.SetEnvironmentVariable("Storage__Root", null);
+        Environment.SetEnvironmentVariable("Outbox__DispatcherEnabled", null);
+        Environment.SetEnvironmentVariable("Email__CatcherDirectory", null);
 
         if (_storageRoot is not null && Directory.Exists(_storageRoot))
         {
