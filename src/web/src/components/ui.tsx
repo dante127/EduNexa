@@ -210,12 +210,16 @@ export function EmptyState({ message }: { message: string }) {
 }
 
 export function LoadingBlock({ message }: { message: string }) {
-  return <div className="px-2 py-10 text-center text-sm text-slate-500">{message}</div>;
+  return (
+    <div role="status" aria-live="polite" className="px-2 py-10 text-center text-sm text-slate-500">
+      {message}
+    </div>
+  );
 }
 
 export function ErrorBanner({ message }: { message: string }) {
   return (
-    <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+    <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
       {message}
     </div>
   );

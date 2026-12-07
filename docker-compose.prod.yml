@@ -1,0 +1,103 @@
+# A separate project name keeps production volumes and containers away from the
+# development stack in docker-compose.yml, which also declares `name: schoolos`. Without
+# this, `schoolos_schoolos-pgdata` would be the *same* volume for both and a production
+# start would silently attach to the development database.
+name: schoolos-prod
+
+# Production profile: docker compose -f docker-compose.prod.yml up -d
+# Development stays on docker-compose.yml (database only, published on 15432). This file
+# describes the full deployment: PostgreSQL, API, web proxy and an HTTPS terminator.
+#
+# Required environment (see docs/deployment.md):
+#   POSTGRES_PASSWORD, JWT_SIGNING_KEY (>= 32 chars), PUBLIC_HOST
+# Everything else has a safe default; secrets have no defaults on purpose.
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-schoolos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-schoolos}
+    volumes:
+      - schoolos-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-schoolos} -d ${POSTGRES_DB:-schoolos}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    # Not published to the host: only the API container reaches PostgreSQL.
+    expose:
+      - "5432"
+
+  api:
+    build:
+      context: .
+      dockerfile: src/SchoolOS.Api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-schoolos};Username=${POSTGRES_USER:-schoolos};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?JWT_SIGNING_KEY is required (>= 32 characters)}
+      Jwt__Issuer: ${JWT_ISSUER:-SchoolOS}
+      Jwt__Audience: ${JWT_AUDIENCE:-SchoolOS.Client}
+      Storage__Root: /app/storage
+      Seed__DevAdmin__Enabled: "false"
+      # The API is only reachable from the web container on the private compose network,
+      # so the forwarded client IP can be trusted. Without this the whole school would
+      # share one rate-limit bucket and audits would record the proxy's IP.
+      ForwardedHeaders__Enabled: "true"
+      ForwardedHeaders__TrustAnyProxy: "true"
+      # HTTPS terminates at the reverse proxy; these switch on HSTS/redirect expectations.
+      Cors__AllowedOrigins__0: https://${PUBLIC_HOST:?PUBLIC_HOST is required}
+      Email__Mode: ${EMAIL_MODE:-Smtp}
+      Email__Host: ${SMTP_HOST:-}
+      Email__Port: ${SMTP_PORT:-587}
+      Email__UseSsl: ${SMTP_USE_SSL:-true}
+      Email__FromAddress: ${SMTP_FROM_ADDRESS:-no-reply@example.com}
+      Email__FromName: ${SMTP_FROM_NAME:-SchoolOS}
+    volumes:
+      - schoolos-storage:/app/storage
+    expose:
+      - "8080"
+
+  web:
+    build:
+      context: .
+      dockerfile: src/web/Dockerfile
+      args:
+        # Same-origin proxy target; the browser never calls the API directly.
+        API_BASE_URL: http://api:8080
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      API_BASE_URL: http://api:8080
+      NODE_ENV: production
+    expose:
+      - "3000"
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?PUBLIC_HOST is required}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - schoolos-caddy-data:/data
+      - schoolos-caddy-config:/config
+
+volumes:
+  schoolos-pgdata:
+  schoolos-storage:
+  schoolos-caddy-data:
+  schoolos-caddy-config:

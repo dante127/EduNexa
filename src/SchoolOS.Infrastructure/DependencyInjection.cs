@@ -28,6 +28,10 @@ public static class DependencyInjection
 
         services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
 
+        // Report/audit exports: XLSX (ClosedXML) and printable HTML. Registered here because
+        // the exporter owns the spreadsheet dependency, which Application must not reference.
+        services.AddSingleton<SchoolOS.Application.Reports.IReportExporter, SchoolOS.Infrastructure.Reports.ReportExporter>();
+
         services.Configure<StorageOptions>(options =>
         {
             var section = configuration.GetSection(StorageOptions.SectionName);

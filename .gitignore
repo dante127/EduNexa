@@ -487,6 +487,7 @@ $RECYCLE.BIN/
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # Node / frontend (Next.js)
 node_modules/

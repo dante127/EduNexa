@@ -851,8 +851,14 @@ namespace SchoolOS.Infrastructure.Migrations
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_audit_logs_created");
 
+                    b.HasIndex("Action", "CreatedAt")
+                        .HasDatabaseName("ix_audit_logs_action");
+
                     b.HasIndex("ActorUserId", "CreatedAt")
                         .HasDatabaseName("ix_audit_logs_actor");
+
+                    b.HasIndex("Module", "CreatedAt")
+                        .HasDatabaseName("ix_audit_logs_module");
 
                     b.HasIndex("EntityType", "EntityId", "CreatedAt")
                         .HasDatabaseName("ix_audit_logs_entity");
@@ -2546,9 +2552,6 @@ namespace SchoolOS.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_enrollments");
 
-                    b.HasIndex("AcademicYearId")
-                        .HasDatabaseName("ix_enrollments_academic_year_id");
-
                     b.HasIndex("ClassSectionId")
                         .HasDatabaseName("ix_enrollments_class_section_id");
 
@@ -2558,10 +2561,16 @@ namespace SchoolOS.Infrastructure.Migrations
                     b.HasIndex("StudentId")
                         .HasDatabaseName("ix_enrollments_student_id");
 
+                    b.HasIndex("Status", "EndDate")
+                        .HasDatabaseName("ix_enrollments_status_end");
+
                     b.HasIndex("StudentId", "AcademicYearId")
                         .IsUnique()
                         .HasDatabaseName("ux_enrollments_open")
                         .HasFilter("status = 'Enrolled'");
+
+                    b.HasIndex("AcademicYearId", "GradeLevelId", "ClassSectionId", "Status")
+                        .HasDatabaseName("ix_enrollments_year_grade_section");
 
                     b.ToTable("enrollments", "students", t =>
                         {

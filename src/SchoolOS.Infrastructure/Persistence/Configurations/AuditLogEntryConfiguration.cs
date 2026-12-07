@@ -34,5 +34,13 @@ public sealed class AuditLogEntryConfiguration : IEntityTypeConfiguration<AuditL
 
         builder.HasIndex(entry => entry.CreatedAt)
             .HasDatabaseName("ix_audit_logs_created");
+
+        // The audit explorer filters by module and by action too, not only by entity or actor
+        // (M9; indexes match the query patterns actually exposed by /api/audit).
+        builder.HasIndex(entry => new { entry.Module, entry.CreatedAt })
+            .HasDatabaseName("ix_audit_logs_module");
+
+        builder.HasIndex(entry => new { entry.Action, entry.CreatedAt })
+            .HasDatabaseName("ix_audit_logs_action");
     }
 }

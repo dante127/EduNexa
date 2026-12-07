@@ -1140,5 +1140,76 @@
       "validation_failed": "Some fields need attention.",
       "forbidden": "You do not have permission for this action."
     }
+  },
+  "reports": {
+    "title": "Reports",
+    "description": "Enrollment, attendance, academic, finance and staff reports with spreadsheet and print exports.",
+    "loading": "Loading filters…",
+    "loadingTable": "Loading report…",
+    "selectTerm": "Select an academic year and term to build this report.",
+    "tabs": {
+      "enrollment": "Enrollment",
+      "attendance": "Attendance",
+      "academic-performance": "Academic performance",
+      "class-results": "Class results",
+      "fee-collection": "Fee collection",
+      "outstanding-balances": "Outstanding balances",
+      "teacher-workload": "Teacher workload",
+      "transfers-withdrawals": "Transfers & withdrawals",
+      "audit": "Audit trail"
+    },
+    "filters": {
+      "academicYear": "Academic year",
+      "term": "Term",
+      "gradeLevel": "Grade level",
+      "section": "Section",
+      "subject": "Subject",
+      "from": "From",
+      "to": "To",
+      "status": "Status",
+      "search": "Student search",
+      "searchPlaceholder": "Name or student number",
+      "method": "Payment method",
+      "onlyOutstanding": "Only students who still owe",
+      "all": "All",
+      "apply": "Apply",
+      "applying": "Loading…",
+      "reset": "Reset"
+    },
+    "table": {
+      "total": "{count, plural, =0 {No rows} one {# row} other {# rows}}",
+      "pageOf": "Page {page} of {pages}",
+      "prev": "Previous",
+      "next": "Next",
+      "noRows": "No rows match these filters."
+    },
+    "export": {
+      "xlsx": "Export Excel",
+      "print": "Print / PDF",
+      "done": "The file is ready.",
+      "exporting": "Preparing…",
+      "printBlocked": "The browser blocked the print window. Allow pop-ups for this site and try again."
+    },
+    "audit": {
+      "actor": "Actor",
+      "actorPlaceholder": "Name or user id",
+      "module": "Module",
+      "entityType": "Entity type",
+      "entityId": "Entity id",
+      "action": "Action",
+      "when": "When",
+      "changes": "Changes",
+      "ip": "IP address",
+      "empty": "No audit entries match these filters.",
+      "system": "System"
+    },
+    "errors": {
+      "export_too_large": "This export is larger than 10,000 rows. Narrow the filters and try again.",
+      "missing_report_filter": "This report needs a filter that was not provided.",
+      "unknown_report": "This report does not exist.",
+      "unsupported_export_format": "Only XLSX and printable HTML exports are supported.",
+      "serverError": "A server error occurred. Please try again.",
+      "generic": "The operation could not be completed. Please try again."
+    }
   }
 }

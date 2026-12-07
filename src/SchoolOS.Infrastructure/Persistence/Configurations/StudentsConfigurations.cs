@@ -100,6 +100,19 @@ public sealed class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollmen
         builder.HasIndex(enrollment => enrollment.StudentId);
         builder.HasIndex(enrollment => enrollment.ClassSectionId);
 
+        // Enrollment and transfers/withdrawals reports filter by year + grade + section and by
+        // status + closing date (M9; docs/requirements.md §5 "heavy reports index-backed").
+        builder.HasIndex(enrollment => new
+            {
+                enrollment.AcademicYearId,
+                enrollment.GradeLevelId,
+                enrollment.ClassSectionId,
+                enrollment.Status
+            })
+            .HasDatabaseName("ix_enrollments_year_grade_section");
+        builder.HasIndex(enrollment => new { enrollment.Status, enrollment.EndDate })
+            .HasDatabaseName("ix_enrollments_status_end");
+
         builder.HasOne<Student>()
             .WithMany()
             .HasForeignKey(enrollment => enrollment.StudentId)

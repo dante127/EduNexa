@@ -63,6 +63,27 @@ public sealed class AuthFlowTests(SchoolOsAppFactory factory) : IClassFixture<Sc
     }
 
     [Fact]
+    public async Task Login_LocksAccountAfterFiveFailures_AndRejectsTheCorrectPassword()
+    {
+        // Identity is configured with MaxFailedAccessAttempts = 5 (DependencyInjection).
+        // The lockout check runs before password verification, so a locked account cannot
+        // be entered even with the right password — and the response stays generic.
+        var email = await CreateUserAsync();
+        using var client = CreateClient();
+
+        for (var attempt = 1; attempt <= 5; attempt++)
+        {
+            var failure = await LoginAsync(client, email, "WrongPassword9");
+            Assert.Equal(HttpStatusCode.Unauthorized, failure.StatusCode);
+        }
+
+        var lockedOut = await LoginAsync(client, email, DefaultPassword);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, lockedOut.StatusCode);
+        Assert.Equal("invalid_credentials", await ExtractErrorCodeAsync(lockedOut));
+    }
+
+    [Fact]
     public async Task Refresh_RotatesToken_AndReuseRevokesAllSessions()
     {
         var email = await CreateUserAsync();

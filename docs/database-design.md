@@ -219,3 +219,6 @@ Isolation: default `READ COMMITTED`; explicit row locks (`SELECT … FOR UPDATE`
 | Payments by day (reports) | `payments (received_date)` |
 | Notification inbox | `notifications (user_id, is_read, created_at DESC)` |
 | Audit explorer | `audit_logs (entity_type, entity_id, created_at DESC)`, `(actor_user_id, created_at DESC)` |
+| Audit explorer filtered by module or action (M9) | `ix_audit_logs_module (module, created_at)`, `ix_audit_logs_action (action, created_at)` |
+| Enrollment report by year + grade + section + status (M9) | `ix_enrollments_year_grade_section (academic_year_id, grade_level_id, class_section_id, status)` |
+| Transfers/withdrawals report by status + closing date (M9) | `ix_enrollments_status_end (status, end_date)` |

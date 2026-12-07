@@ -122,9 +122,27 @@ Dependency direction is enforced by `tests/SchoolOS.Tests/ArchitectureTests.cs`.
 | M6 | Academics — policies, assessments, grade workflow, report cards | done |
 | M7 | Finance — fee structures, invoices, payments, refunds, balances | done |
 | M8 | Portals & communication — parent/student portal, announcements, homework, notifications, outbox | done |
-| M9 | Reports & production readiness | planned |
+| M9 | Reports & production readiness — §K reports, XLSX/print exports, audit explorer, deployment | done |
 
 See `docs/implementation-plan.md` for the detailed plan and progress log.
+
+## Production deployment
+
+A single-host deployment ships with the repository:
+
+- `docker-compose.prod.yml` — PostgreSQL 17, API, Next.js frontend and Caddy (automatic TLS).
+  Secrets are required from the environment; the file has no defaults for any of them.
+- `.env.production.example` — copy to `.env`, fill in, `chmod 600 .env`.
+- `deploy/Caddyfile` — TLS termination, security headers, `/storage/*` blocked.
+- `deploy/migrate.sh` — applies the self-contained EF migration bundle (no SDK in production).
+- `deploy/backup.sh` — nightly `pg_dump` + upload volume archive, 14-day retention.
+- `docs/deployment.md` — topology, first deploy, zero-downtime upgrade, migration bundle,
+  restore drill, monitoring, and the security-operations runbook.
+
+```bash
+cp .env.production.example .env    # fill in POSTGRES_PASSWORD, JWT_SIGNING_KEY, PUBLIC_HOST
+docker compose -f docker-compose.prod.yml up -d --build
+```
 
 ## Working agreements
 

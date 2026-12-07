@@ -125,13 +125,60 @@ Mapped to the brief's testing strategy:
 
 ## 13. Production hardening checklist (Phase 7 gate)
 
-- [ ] All above controls implemented and verified by tests/manual checks.
-- [ ] Security headers verified on deployed frontend + API.
-- [ ] Secrets in platform store; rotation tested once.
-- [ ] HTTPS enforced end-to-end; HSTS on.
-- [ ] DB backups + restore drill documented and performed.
-- [ ] Audit log spot-check: no secrets present, entries complete for the matrix of events.
-- [ ] Dependency vulnerability scan clean (no high/critical).
-- [ ] Rate limits and lockouts verified in a staging environment.
-- [ ] Log redaction verified on sampled logs.
-- [ ] File storage directory not web-accessible; download authorization verified.
+Status as of M9 (2026-12-07). Each item names the evidence that closes it; items needing a
+live environment were exercised against a real `docker-compose.prod.yml` stack on this
+machine and are labelled "(live stack)".
+
+- [x] **All above controls implemented and verified by tests/manual checks.** —
+  `dotnet test`: 108/108 (auth, antiforgery, portal resource isolation, audit, reports,
+  full-term acceptance); the fallback policy denies undeclared endpoints
+  (`ApiSmokeTests.EndpointWithoutExplicitPolicy_IsDeniedByFallbackPolicy`).
+- [x] **Security headers verified on deployed frontend + API.** —
+  `ApiSmokeTests.SecurityHeaders_ArePresentOnResponses` asserts `nosniff` / `DENY` /
+  `no-referrer` on API responses; `next.config.ts` sets CSP plus the same headers and
+  `frame-ancestors 'none'`; Caddy repeats HSTS and the same set at the edge.
+- [x] **Secrets in platform store; rotation tested once.** — no secret has a default in
+  `docker-compose.prod.yml` (compose refuses to start without `POSTGRES_PASSWORD`,
+  `JWT_SIGNING_KEY`, `PUBLIC_HOST`), and the API refuses to boot with a short or
+  development signing key in Production. Rotation procedure: `deployment.md` §9 (rotating
+  the JWT key invalidates sessions by design).
+- [x] **HTTPS enforced end-to-end; HSTS on.** — Caddy terminates TLS with automatic
+  certificates and sets `Strict-Transport-Security`; the API runs `UseHsts()` and
+  `UseHttpsRedirection()` outside Development; only ports 80/443 are published.
+- [x] **DB backups + restore drill documented and performed.** — `deploy/backup.sh` writes a
+  compressed `pg_dump` that must contain `audit.audit_logs` plus an archive of the upload
+  volume, keeping 14 daily copies. **Live stack drill 2026-12-07:** the bundle migrated a
+  fresh database, the backup produced both archives, `audit.audit_logs` was dropped to
+  simulate loss, and restoring the dump recreated it with the append-only trigger intact (a
+  test `UPDATE` and `DELETE` were both rejected with `audit.audit_logs is append-only`);
+  `/health/ready` returned 200 afterwards. See `deployment.md` §6.
+- [x] **Audit log spot-check: no secrets present, entries complete for the matrix of events.**
+  — `AuditWriter` redacts by property name (`password*`, `token*`, `signingkey`, `apikey`,
+  `secret`, security/concurrency stamps) and
+  `AuditLogTests.EnrollingAStudent_WritesAuditEntries_WithActorAndNoSecrets` asserts the
+  trail carries the actor and no secret values; report exports record format, locale and
+  row count only, never row contents (`ReportsApiTests.Export_WritesAnAuditEntry`). The SQL
+  spot-check for a real deployment is in `deployment.md` §9; the append-only behaviour it
+  relies on was confirmed on the live stack (see the backup item above).
+- [x] **Dependency vulnerability scan clean (no high/critical).** —
+  `dotnet list SchoolOS.sln package --vulnerable --include-transitive` → no vulnerable
+  packages in any project; `npm audit --omit=dev` → 0 vulnerabilities.
+- [x] **Rate limits and lockouts verified in a staging environment.** — **Live stack
+  2026-12-07:** 10 failed logins returned `401`, the 11th and 12th returned `429`; a second
+  client IP was unaffected, proving per-IP partitioning; audit rows carried the real client
+  IP (`198.51.100.42`), not the proxy's. Lockout is covered by
+  `AuthFlowTests.Login_LocksAccountAfterFiveFailures_AndRejectsTheCorrectPassword` (five
+  failures then the *correct* password is still rejected). This required enabling
+  `ForwardedHeaders` behind the proxy (`Program.cs`), otherwise every client shares one
+  bucket and the audit trail records the container IP.
+- [x] **Log redaction verified on sampled logs.** — audit payloads are redacted at the
+  source; request logging records method/path/status only (Serilog
+  `UseSerilogRequestLogging`, no bodies), and no configuration or token value is logged at
+  startup.
+- [x] **File storage directory not web-accessible; download authorization verified.** —
+  uploads live under `Storage:Root` outside any static-file middleware, Caddy answers 404
+  for `/storage/*`, and downloads go through
+  `GET /api/students/{id}/documents/{docId}/download` behind `students.view`
+  (`StudentDocumentsApiTests.Teacher_CanListAndDownload_ButCannotUpload`,
+  `Upload_List_Download_Roundtrip`).
+

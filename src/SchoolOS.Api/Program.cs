@@ -1,8 +1,10 @@
+using System.Net;
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using SchoolOS.Api.ErrorHandling;
@@ -49,6 +51,40 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
+
+// The API runs behind the Next.js container and Caddy in production, so the socket address
+// is the proxy's. Without this, every client would share one rate-limit bucket (10 logins
+// per minute for the whole school) and the audit trail would record the container IP
+// instead of the user's. Enabled explicitly, because trusting X-Forwarded-* from an
+// arbitrary caller lets anyone spoof their IP.
+var forwardedHeadersEnabled = builder.Configuration.GetValue("ForwardedHeaders:Enabled", false);
+if (forwardedHeadersEnabled)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+
+        // Container addresses are assigned by Docker and change on every recreate, so a
+        // fixed proxy list is not practical. `TrustAnyProxy` is only set in the production
+        // compose file, where the API publishes no host port and is reachable exclusively
+        // from the proxy containers on the private network (docs/deployment.md §1).
+        if (builder.Configuration.GetValue("ForwardedHeaders:TrustAnyProxy", false))
+        {
+            options.KnownIPNetworks.Clear();
+            options.KnownProxies.Clear();
+        }
+        else
+        {
+            foreach (var proxy in builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
+            {
+                if (IPAddress.TryParse(proxy, out var address))
+                {
+                    options.KnownProxies.Add(address);
+                }
+            }
+        }
+    });
+}
 
 // Rate limiting: named policy "auth", partitioned per client IP, limits configurable.
 var authPermitLimit = builder.Configuration.GetValue("RateLimiting:Auth:PermitLimit", 10);
@@ -157,6 +193,13 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication();
 
 var app = builder.Build();
+
+// Must run before anything that reads the client IP or scheme: rate limiting, audit
+// context, HTTPS redirection and HSTS all key off it.
+if (forwardedHeadersEnabled)
+{
+    app.UseForwardedHeaders();
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

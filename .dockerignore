@@ -1,0 +1,11 @@
+# Keep build context small and never ship local secrets to the daemon.
+**/node_modules
+**/.next
+**/bin
+**/obj
+**/.git
+.env
+.env.*
+!.env.example
+src/SchoolOS.Api/storage
+test-results

@@ -1,0 +1,27 @@
+# Caddy reverse proxy for the production compose profile.
+#
+# - Terminates TLS with an automatic Let's Encrypt certificate for PUBLIC_HOST.
+# - Forwards every request to the Next.js container, which in turn proxies /api/* to the
+#   API container. The browser therefore only ever talks to one origin.
+# - Sets HSTS at the edge (the API also sets it when running outside Development).
+
+{$PUBLIC_HOST} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Uploaded documents are never served from storage; they are downloaded through the
+	# authorized API endpoint only (docs/security-plan.md §10).
+	@storage_block {
+		path /storage/* /app/storage/*
+	}
+	respond @storage_block 404
+
+	reverse_proxy web:3000
+}

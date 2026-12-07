@@ -29,6 +29,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The production image runs `node server.js` from a standalone bundle containing only the
+  // traced dependencies (src/web/Dockerfile). Development and `next start` keep Next's
+  // default output, so local builds are unchanged.
+  output: process.env.NEXT_STANDALONE === "1" ? "standalone" : undefined,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
