@@ -208,6 +208,12 @@ workflow UI (create, review, approve/reject, enroll). Audit-log writes were move
 M9 and landed in the pre-M5 hardening pass (automatic append-only trail on every persisted
 change); only the orphan-file sweep remains deferred to the M9 cross-cutting pass.
 
+**Closed in M9 (2026-12-09):** `SweepDeletedStudentDocumentsCommand` +
+`DeletedDocumentSweepService` remove the bytes of soft-deleted student documents after a
+30-day retention window (200 rows per tick, hourly). A locked file keeps its row and is
+retried, so the pointer to the bytes is never lost;
+`StudentDocumentsApiTests.Sweep_RemovesOnlyDocuments_deletedBeyondRetention` covers it.
+
 ### Split note (M4 part A → part B)
 
 M4 part A (this round) delivers the staff backend core: ``staff_members`` (employment fields,

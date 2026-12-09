@@ -64,6 +64,10 @@ public static class DependencyInjection
 
         services.AddHostedService<OutboxDispatcherService>();
 
+        // Removes the bytes of soft-deleted student documents once the retention window has
+        // passed (docs/database-design.md "soft-delete/archival policy").
+        services.AddHostedService<DeletedDocumentSweepService>();
+
         services.Configure<JwtOptions>(options =>
         {
             var section = configuration.GetSection(JwtOptions.SectionName);

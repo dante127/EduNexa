@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SchoolOS.Application.Students;
 using SchoolOS.Infrastructure.Identity;
 using SchoolOS.Infrastructure.Persistence;
 using Xunit;
@@ -189,6 +190,81 @@ public sealed class StudentDocumentsApiTests(SchoolOsAppFactory factory) : IClas
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var row = await db.StudentDocuments.AsNoTracking().SingleAsync(candidate => candidate.Id == document.Id);
         Assert.NotNull(row.DeletedAt);
+    }
+
+    [Fact]
+    public async Task Sweep_RemovesOnlyDocuments_deletedBeyondRetention()
+    {
+        using var admin = await CreateAuthenticatedClientAsync(SchoolOsRoles.SchoolAdmin);
+        var studentId = await CreateEnrolledStudentAsync(admin);
+
+        // Two soft-deleted documents: one inside the retention window, one past it.
+        var fresh = await UploadDocumentAsync(admin, studentId, PdfBytes(), fileName: "fresh.pdf");
+        var freshDocument = await fresh.Content.ReadFromJsonAsync<DocumentPayload>();
+        var stale = await UploadDocumentAsync(admin, studentId, PdfBytes(), fileName: "stale.pdf");
+        var staleDocument = await stale.Content.ReadFromJsonAsync<DocumentPayload>();
+
+        foreach (var id in new[] { freshDocument!.Id, staleDocument!.Id })
+        {
+            var delete = await admin.DeleteAsync($"/api/students/{studentId}/documents/{id}");
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        }
+
+        Guid staleRowId;
+        string stalePath;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var rows = await db.StudentDocuments
+                .Where(candidate => candidate.Id == staleDocument.Id || candidate.Id == freshDocument.Id)
+                .ToListAsync();
+
+            // Only the past-retention row is backdated; the other stays inside the window.
+            var staleRow = rows.Single(candidate => candidate.Id == staleDocument.Id);
+            staleRow.DeletedAt = DateTimeOffset.UtcNow - SweepDeletedStudentDocumentsHandler.Retention - TimeSpan.FromDays(1);
+            staleRowId = staleRow.Id;
+            stalePath = staleRow.StoragePath;
+            await db.SaveChangesAsync();
+        }
+
+        var storage = factory.Services.GetRequiredService<SchoolOS.Application.Common.IFileStorage>();
+
+        // Dispose the handle: an open FileStream keeps the file locked on Windows, and the
+        // sweep test is about retention, not about concurrent readers.
+        await using (var probe = await storage.OpenReadAsync(stalePath))
+        {
+            Assert.NotNull(probe);
+        }
+
+        // Confirm the backdate is visible to a fresh context before expecting the sweep to act.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var cutoff = DateTimeOffset.UtcNow - SweepDeletedStudentDocumentsHandler.Retention;
+            var pastRetention = await db.StudentDocuments
+                .CountAsync(candidate => candidate.DeletedAt != null && candidate.DeletedAt < cutoff);
+            Assert.Equal(1, pastRetention);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var mediator = scope.ServiceProvider.GetRequiredService<MediatR.IMediator>();
+            var report = await mediator.Send(new SweepDeletedStudentDocumentsCommand());
+
+            // Only the backdated row is swept; the in-window row is left for a later tick.
+            Assert.True(
+                report.Scanned == 1 && report.Swept == 1 && report.Failed == 0,
+                $"scanned={report.Scanned}, swept={report.Swept}, failed={report.Failed}, error={report.FirstError}");
+        }
+
+        // Bytes gone, row gone — and the recently deleted document is untouched.
+        Assert.Null(await storage.OpenReadAsync(stalePath));
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.False(await db.StudentDocuments.AnyAsync(candidate => candidate.Id == staleRowId));
+            Assert.True(await db.StudentDocuments.AnyAsync(candidate => candidate.Id == freshDocument.Id));
+        }
     }
 
     [Fact]

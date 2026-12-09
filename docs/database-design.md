@@ -174,6 +174,14 @@ Reporting view (query layer, not a duplicated store): `finance.v_invoice_balance
 | Soft-deactivatable | `subjects`, `classrooms`, `fee_structures`, `learning_resources`, `users`/`guardians`/`staff_members`/`students` (status-based) | `is_active`/`status` only; hard delete forbidden while referenced. |
 | Soft-deletable with audit | `student_documents`, `homework_attachments`, `submission_attachments` | `deleted_at` + audit entry; files removed from storage in background. |
 
+**Student document sweep (implemented in M9).** `DELETED_DOCUMENT_RETENTION = 30 days`
+(`SweepDeletedStudentDocumentsHandler.Retention`). An hourly hosted service removes the bytes
+and then the row for documents soft-deleted longer ago than the window; 200 rows per tick.
+A document whose file cannot be deleted (for example a download still streaming on Windows)
+keeps its row and is retried next tick, so the pointer to the bytes is never lost. Until the
+sweep runs, a soft-deleted document is already invisible to every API path — the window only
+exists so a mistaken delete can still be recovered from a backup.
+
 ### 12.2 Concurrency
 
 - Optimistic concurrency via the PostgreSQL **`xmin` system column** mapped as an EF concurrency token on mutable entities (students, sections, timetable slots, assessments, grades during entry, invoices, fee structures). Stale update → 0 rows → HTTP `409 Conflict`.

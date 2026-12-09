@@ -185,6 +185,7 @@ returned 200 afterwards. Total restore time for the empty schema was under 5 sec
 | Certificate status | `docker compose -f docker-compose.prod.yml logs proxy \| grep -i certificate` |
 | Check pending migrations | `./deploy/migrate.sh --dry-run` |
 | Verify audit append-only trigger | see §9 |
+| Deleted document sweep | runs hourly; set `Storage__SweepEnabled=false` on extra app instances so only one sweeps |
 
 ## 8. Monitoring & alerts
 
